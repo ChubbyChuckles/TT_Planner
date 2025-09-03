@@ -118,12 +118,12 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
   - [ ] Available time slots
   - [ ] Holiday/blackout dates
 
-#### [ ] Data Validation System
-- [ ] Validate club and team IDs are unique
-- [ ] Check division assignments are consistent
-- [ ] Verify date ranges are valid
-- [ ] Ensure time slots don't overlap inappropriately
-- [ ] Validate constraint references point to existing entities
+#### [x] Data Validation System
+- [x] Validate club and team IDs are unique
+- [x] Check division assignments are consistent
+- [x] Verify date ranges are valid
+- [x] Ensure time slots don't overlap inappropriately
+- [x] Validate constraint references point to existing entities
 
 ### Step 2: Rule Definition and Node-Based System
 

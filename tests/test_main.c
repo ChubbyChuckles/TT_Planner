@@ -73,6 +73,12 @@ void test_csv_parsing(void) {
     CU_ASSERT_EQUAL(data->clubs[0]->num_teams, 2);
 }
 
+void test_data_validation(void) {
+    // Test data validation
+    int result = validate_data();
+    CU_ASSERT_EQUAL(result, 0); // Should pass for valid data
+}
+
 /* Main test runner */
 int main(int argc, char* argv[]) {
     (void)argc;  // Suppress unused parameter warning
@@ -108,6 +114,11 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_csv_parsing", test_csv_parsing))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_data_validation", test_data_validation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }
