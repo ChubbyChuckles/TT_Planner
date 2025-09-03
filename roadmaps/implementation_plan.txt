@@ -132,7 +132,7 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 - [ ] Implement `TeamNode` for representing teams in rule graph
 - [x] Implement `ConstraintNode` for various constraint types
 - [ ] Implement `ConditionNode` for if-then rules
-- [ ] Implement `PreferenceNode` for soft constraints
+- [x] Implement `PreferenceNode` for soft constraints
 #### [x] Node Types Implementation
 
 - [x] **Team Selection Nodes**: Select specific teams or team groups

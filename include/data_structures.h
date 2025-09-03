@@ -205,6 +205,27 @@ typedef struct {
 } ConstraintNodeData;
 
 /**
+ * @brief Preference node types
+ */
+typedef enum {
+    PREFERENCE_TYPE_SOFT_CONSTRAINT, /**< Soft constraint with scoring */
+    PREFERENCE_TYPE_OPTIMIZATION,    /**< Optimization goal */
+    PREFERENCE_TYPE_SCORING          /**< Scoring-based preference */
+} PreferenceNodeType;
+
+/**
+ * @brief Data structure for PreferenceNode
+ */
+typedef struct {
+    PreferenceNodeType pref_type;   /**< Type of preference */
+    int target_id;                  /**< Target ID this preference applies to */
+    char* description;              /**< Human-readable description */
+    float weight;                   /**< Weight/score for this preference */
+    void* parameters;               /**< Type-specific parameters */
+    PreferenceLevel level;          /**< Preference level for this preference */
+} PreferenceNodeData;
+
+/**
  * @brief Base node structure for rule definition system
  */
 typedef struct {

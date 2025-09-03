@@ -283,4 +283,31 @@ Node* create_constraint_node(const char* title, float x, float y,
  */
 PreferenceLevel evaluate_constraint_node(Node* constraint_node);
 
+/**
+ * @brief Create a PreferenceNode for soft constraints and optimization goals
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param pref_type Type of preference
+ * @param target_id Target ID this preference applies to
+ * @param description Human-readable description
+ * @param weight Weight/score for this preference
+ * @param parameters Type-specific parameters (can be NULL)
+ * @param level Preference level for this preference
+ * @return Node* Created PreferenceNode, NULL on failure
+ */
+Node* create_preference_node(const char* title, float x, float y,
+                            PreferenceNodeType pref_type, int target_id,
+                            const char* description, float weight,
+                            void* parameters, PreferenceLevel level);
+
+/**
+ * @brief Evaluate a PreferenceNode
+ *
+ * @param preference_node The PreferenceNode
+ * @return float The preference score/weight, or -1.0 on error
+ */
+float evaluate_preference_node(Node* preference_node);
+
 #endif /* RULE_ENGINE_H */

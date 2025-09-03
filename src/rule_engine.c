@@ -124,6 +124,12 @@ void delete_node(Node* node) {
                 free(constraint_data->parameters);
                 break;
             }
+            case NODE_TYPE_PREFERENCE: {
+                PreferenceNodeData* pref_data = (PreferenceNodeData*)node->data;
+                free(pref_data->description);
+                free(pref_data->parameters);
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -365,6 +371,23 @@ Node* create_conditional_node(const char* title, float x, float y,
 
     node->data = data;
     return node;
+}
+
+/**
+ * @brief Evaluate a PreferenceNode
+ */
+float evaluate_preference_node(Node* preference_node) {
+    if (!preference_node || preference_node->type != NODE_TYPE_PREFERENCE) {
+        return -1.0f; // Error
+    }
+
+    PreferenceNodeData* data = (PreferenceNodeData*)preference_node->data;
+    if (!data) return -1.0f;
+
+    // For now, return the weight as the preference score
+    // In a real implementation, this would evaluate based on pref_type
+    // and check against current schedule state
+    return data->weight;
 }
 
 /**
@@ -706,6 +729,49 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a PreferenceNode for soft constraints and optimization goals
+ */
+Node* create_preference_node(const char* title, float x, float y,
+                            PreferenceNodeType pref_type, int target_id,
+                            const char* description, float weight,
+                            void* parameters, PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_PREFERENCE, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate PreferenceNodeData
+    PreferenceNodeData* data = malloc(sizeof(PreferenceNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->pref_type = pref_type;
+    data->target_id = target_id;
+    data->weight = weight;
+    data->level = level;
+
+    // Copy description
+    if (description) {
+        data->description = malloc(strlen(description) + 1);
+        if (!data->description) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        strcpy(data->description, description);
+    } else {
+        data->description = NULL;
+    }
+
+    // Copy parameters (shallow copy for now)
+    data->parameters = parameters;
+
+    node->data = data;
+    return node;
 }
 
 /**

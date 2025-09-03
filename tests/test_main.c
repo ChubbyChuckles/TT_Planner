@@ -612,6 +612,45 @@ void test_constraint_node_creation(void) {
     delete_node(constraint_node);
 }
 
+void test_preference_node_creation(void) {
+    // Test creating PreferenceNode
+    Node* pref_node = create_preference_node("Soft Preference", 0.0f, 0.0f,
+                                           PREFERENCE_TYPE_SCORING, 1,
+                                           "Scoring preference for team",
+                                           2.5f, NULL, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(pref_node);
+    CU_ASSERT_EQUAL(pref_node->type, NODE_TYPE_PREFERENCE);
+    CU_ASSERT_STRING_EQUAL(pref_node->title, "Soft Preference");
+    CU_ASSERT_PTR_NOT_NULL(pref_node->data);
+
+    PreferenceNodeData* data = (PreferenceNodeData*)pref_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->pref_type, PREFERENCE_TYPE_SCORING);
+    CU_ASSERT_EQUAL(data->target_id, 1);
+    CU_ASSERT_STRING_EQUAL(data->description, "Scoring preference for team");
+    CU_ASSERT_EQUAL(data->weight, 2.5f);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(pref_node);
+}
+
+void test_preference_node_evaluation(void) {
+    // Create a PreferenceNode
+    Node* pref_node = create_preference_node("Test Preference", 0.0f, 0.0f,
+                                           PREFERENCE_TYPE_OPTIMIZATION, 1,
+                                           "Optimization goal",
+                                           3.7f, NULL, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(pref_node);
+
+    // Test evaluation
+    float result = evaluate_preference_node(pref_node);
+    CU_ASSERT_EQUAL(result, 3.7f); // Should return the weight
+
+    // Clean up
+    delete_node(pref_node);
+}
+
 void test_constraint_node_evaluation(void) {
     // Create a ConstraintNode
     Node* constraint_node = create_constraint_node("Test Constraint", 0.0f, 0.0f,
@@ -793,6 +832,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_constraint_node_evaluation", test_constraint_node_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_preference_node_creation", test_preference_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_preference_node_evaluation", test_preference_node_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }
