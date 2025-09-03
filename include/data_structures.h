@@ -71,11 +71,22 @@ typedef struct {
 } Division;
 
 /**
+ * @brief Preference structure for scheduling
+ */
+typedef struct {
+    int team_id;        /**< Team this preference applies to */
+    PreferenceLevel level; /**< Preference level */
+    char* parameters;   /**< Additional parameters as string */
+} Preference;
+
+/**
  * @brief Club structure
  */
 typedef struct {
     int id;             /**< Unique club identifier */
     char* name;         /**< Club name */
+    char* contact;      /**< Contact information */
+    char* venue;        /**< Default venue */
     Team** teams;       /**< Array of teams belonging to this club */
     int num_teams;      /**< Number of teams */
     PreferenceLevel* preferences; /**< Club scheduling preferences */
@@ -92,6 +103,8 @@ typedef struct {
     int num_divisions;  /**< Number of divisions */
     Match** matches;    /**< Array of all scheduled matches */
     int num_matches;    /**< Number of matches */
+    Preference** preferences; /**< Array of all preferences */
+    int num_preferences;      /**< Number of preferences */
 } AppData;
 
 #endif /* DATA_STRUCTURES_H */

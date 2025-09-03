@@ -3,6 +3,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include "data_structures.h"
 
 /**
  * @brief Load club and team data from CSV file
@@ -35,5 +36,12 @@ int validate_data(void);
  * @return int 0 on success, -1 on failure
  */
 int export_schedule(const char* filename, const char* format);
+
+/**
+ * @brief Get pointer to global app data (for testing)
+ *
+ * @return AppData* Pointer to app data
+ */
+AppData* get_app_data(void);
 
 #endif /* DATA_INPUT_H */

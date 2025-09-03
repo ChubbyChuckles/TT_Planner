@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "../include/data_structures.h"
+#include "../include/data_input.h"
 
 /* Test suite setup and teardown */
 int init_test_suite(void) {
@@ -52,6 +53,26 @@ void test_preference_enum(void) {
     CU_ASSERT_EQUAL(PREFERENCE_FORBIDDEN, 4);
 }
 
+void test_csv_parsing(void) {
+    // Test CSV parsing functionality
+    int result = load_club_data_csv("tests/test_data.csv");
+    CU_ASSERT_EQUAL(result, 0);
+
+    // Check if data was loaded
+    AppData* data = get_app_data();
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->num_clubs, 2);
+    CU_ASSERT_EQUAL(data->num_divisions, 2);
+    CU_ASSERT_EQUAL(data->num_preferences, 2);
+
+    // Check first club
+    CU_ASSERT_EQUAL(data->clubs[0]->id, 1);
+    CU_ASSERT_STRING_EQUAL(data->clubs[0]->name, "Club A");
+    CU_ASSERT_STRING_EQUAL(data->clubs[0]->contact, "contact@a.com");
+    CU_ASSERT_STRING_EQUAL(data->clubs[0]->venue, "Venue A");
+    CU_ASSERT_EQUAL(data->clubs[0]->num_teams, 2);
+}
+
 /* Main test runner */
 int main(int argc, char* argv[]) {
     (void)argc;  // Suppress unused parameter warning
@@ -82,6 +103,11 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_preference_enum", test_preference_enum))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_csv_parsing", test_csv_parsing))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

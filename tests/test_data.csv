@@ -1,0 +1,8 @@
+type,id,name,contact,venue
+club,1,Club A,contact@a.com,Venue A
+club,2,Club B,contact@b.com,Venue B
+team,1,Team A1,1,1
+team,2,Team A2,1,1
+team,3,Team B1,2,2
+preference,1,PREFERRED,home
+preference,2,AVOID,away

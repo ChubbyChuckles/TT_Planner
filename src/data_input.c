@@ -1,0 +1,313 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+#include "../include/data_input.h"
+#include "../include/data_structures.h"
+
+// Global data storage
+static AppData app_data = {0};
+
+/**
+ * @brief Trim whitespace from string
+ */
+static char* trim(char* str) {
+    if (!str) return NULL;
+
+    // Trim leading whitespace
+    while (*str && isspace(*str)) str++;
+
+    // Trim trailing whitespace
+    char* end = str + strlen(str) - 1;
+    while (end > str && isspace(*end)) end--;
+    *(end + 1) = '\0';
+
+    return str;
+}
+
+/**
+ * @brief Convert string to PreferenceLevel enum
+ */
+static PreferenceLevel string_to_preference_level(const char* str) {
+    if (!str) return PREFERENCE_ACCEPTABLE;
+    if (strcmp(str, "REQUIRED") == 0) return PREFERENCE_REQUIRED;
+    if (strcmp(str, "PREFERRED") == 0) return PREFERENCE_PREFERRED;
+    if (strcmp(str, "ACCEPTABLE") == 0) return PREFERENCE_ACCEPTABLE;
+    if (strcmp(str, "AVOID") == 0) return PREFERENCE_AVOID;
+    if (strcmp(str, "FORBIDDEN") == 0) return PREFERENCE_FORBIDDEN;
+    return PREFERENCE_ACCEPTABLE; // Default
+}
+
+/**
+ * @brief Parse a single line of CSV data
+ */
+static char** parse_csv_line(char* line, int* num_fields) {
+    if (!line || !num_fields) return NULL;
+
+    *num_fields = 0;
+    char** fields = NULL;
+    char* token = strtok(line, ",");
+    int capacity = 10;
+
+    fields = malloc(capacity * sizeof(char*));
+    if (!fields) return NULL;
+
+    while (token) {
+        if (*num_fields >= capacity) {
+            capacity *= 2;
+            char** new_fields = realloc(fields, capacity * sizeof(char*));
+            if (!new_fields) {
+                free(fields);
+                return NULL;
+            }
+            fields = new_fields;
+        }
+
+        fields[*num_fields] = trim(token);
+        (*num_fields)++;
+        token = strtok(NULL, ",");
+    }
+
+    return fields;
+}
+
+/**
+ * @brief Find or create division by ID
+ */
+static Division* find_or_create_division(int division_id) {
+    // Check if division already exists
+    for (int i = 0; i < app_data.num_divisions; i++) {
+        if (app_data.divisions[i]->id == division_id) {
+            return app_data.divisions[i];
+        }
+    }
+
+    // Create new division
+    Division* division = malloc(sizeof(Division));
+    if (!division) return NULL;
+
+    division->id = division_id;
+    char name[32];
+    sprintf(name, "Division %d", division_id);
+    division->name = malloc(strlen(name) + 1);
+    strcpy(division->name, name);
+    division->num_teams = 0;
+    division->teams = NULL;
+    division->num_rules = 0;
+    division->rules = NULL;
+
+    // Add to app_data
+    app_data.divisions = realloc(app_data.divisions, (app_data.num_divisions + 1) * sizeof(Division*));
+    if (!app_data.divisions) {
+        free(division->name);
+        free(division);
+        return NULL;
+    }
+    app_data.divisions[app_data.num_divisions] = division;
+    app_data.num_divisions++;
+
+    return division;
+}
+
+/**
+ * @brief Load club, team, and preference data from CSV file
+ * CSV format:
+ * For clubs: club,id,name,contact,venue
+ * For teams: team,id,name,division_id,club_id
+ * For preferences: preference,team_id,preference_level,parameters
+ */
+int load_club_data_csv(const char* filename) {
+    if (!filename) return -1;
+
+    FILE* file = fopen(filename, "r");
+    if (!file) return -1;
+
+    char line[1024];
+    int line_num = 0;
+
+    // Skip header line if present
+    if (fgets(line, sizeof(line), file) == NULL) {
+        fclose(file);
+        return -1;
+    }
+    line_num++;
+
+    while (fgets(line, sizeof(line), file)) {
+        line_num++;
+        // Remove newline
+        line[strcspn(line, "\n")] = 0;
+
+        int num_fields;
+        char** fields = parse_csv_line(line, &num_fields);
+
+        if (!fields || num_fields < 2) {
+            // Invalid line, skip
+            free(fields);
+            continue;
+        }
+
+        char* type = fields[0];
+
+        if (strcmp(type, "club") == 0 && num_fields >= 5) {
+            // Parse club: type,id,name,contact,venue
+            Club* club = malloc(sizeof(Club));
+            if (!club) {
+                free(fields);
+                fclose(file);
+                return -1;
+            }
+
+            club->id = atoi(fields[1]);
+            club->name = malloc(strlen(fields[2]) + 1);
+            strcpy(club->name, fields[2]);
+            club->contact = malloc(strlen(fields[3]) + 1);
+            strcpy(club->contact, fields[3]);
+            club->venue = malloc(strlen(fields[4]) + 1);
+            strcpy(club->venue, fields[4]);
+            club->num_teams = 0;
+            club->teams = NULL;
+            club->num_preferences = 0;
+            club->preferences = NULL;
+
+            // Add to app_data
+            app_data.clubs = realloc(app_data.clubs, (app_data.num_clubs + 1) * sizeof(Club*));
+            if (!app_data.clubs) {
+                free(club->name);
+                free(club->contact);
+                free(club->venue);
+                free(club);
+                free(fields);
+                fclose(file);
+                return -1;
+            }
+            app_data.clubs[app_data.num_clubs] = club;
+            app_data.num_clubs++;
+
+        } else if (strcmp(type, "team") == 0 && num_fields >= 5) {
+            // Parse team: type,id,name,division_id,club_id
+            Team* team = malloc(sizeof(Team));
+            if (!team) {
+                free(fields);
+                fclose(file);
+                return -1;
+            }
+
+            team->id = atoi(fields[1]);
+            team->name = malloc(strlen(fields[2]) + 1);
+            strcpy(team->name, fields[2]);
+            team->division_id = atoi(fields[3]);
+            team->club_id = atoi(fields[4]);
+            team->num_constraints = 0;
+            team->constraints = NULL;
+
+            // Find club and add team
+            Club* club = NULL;
+            for (int i = 0; i < app_data.num_clubs; i++) {
+                if (app_data.clubs[i]->id == team->club_id) {
+                    club = app_data.clubs[i];
+                    break;
+                }
+            }
+            if (club) {
+                club->teams = realloc(club->teams, (club->num_teams + 1) * sizeof(Team*));
+                if (!club->teams) {
+                    free(team->name);
+                    free(team);
+                    free(fields);
+                    fclose(file);
+                    return -1;
+                }
+                club->teams[club->num_teams] = team;
+                club->num_teams++;
+            } else {
+                // Club not found, skip or error
+                free(team->name);
+                free(team);
+            }
+
+            // Find or create division and add team
+            Division* division = find_or_create_division(team->division_id);
+            if (division) {
+                division->teams = realloc(division->teams, (division->num_teams + 1) * sizeof(Team*));
+                if (!division->teams) {
+                    // Already added to club, but division failed
+                } else {
+                    division->teams[division->num_teams] = team;
+                    division->num_teams++;
+                }
+            }
+
+        } else if (strcmp(type, "preference") == 0 && num_fields >= 4) {
+            // Parse preference: type,team_id,preference_level,parameters
+            Preference* pref = malloc(sizeof(Preference));
+            if (!pref) {
+                free(fields);
+                fclose(file);
+                return -1;
+            }
+
+            pref->team_id = atoi(fields[1]);
+            pref->level = string_to_preference_level(fields[2]);
+            pref->parameters = malloc(strlen(fields[3]) + 1);
+            strcpy(pref->parameters, fields[3]);
+
+            // Add to app_data
+            app_data.preferences = realloc(app_data.preferences, (app_data.num_preferences + 1) * sizeof(Preference*));
+            if (!app_data.preferences) {
+                free(pref->parameters);
+                free(pref);
+                free(fields);
+                fclose(file);
+                return -1;
+            }
+            app_data.preferences[app_data.num_preferences] = pref;
+            app_data.num_preferences++;
+        }
+
+        free(fields);
+    }
+
+    fclose(file);
+    return 0;
+}
+
+/**
+ * @brief Load club data from JSON file (placeholder)
+ */
+int load_club_data_json(const char* filename) {
+    (void)filename; // Suppress unused parameter warning
+    // TODO: Implement JSON parsing
+    return -1;
+}
+
+/**
+ * @brief Validate loaded data
+ */
+int validate_data(void) {
+    // Basic validation: check for duplicate IDs
+    for (int i = 0; i < app_data.num_clubs; i++) {
+        for (int j = i + 1; j < app_data.num_clubs; j++) {
+            if (app_data.clubs[i]->id == app_data.clubs[j]->id) {
+                return -1; // Duplicate club ID
+            }
+        }
+    }
+    return 0;
+}
+
+/**
+ * @brief Export schedule data (placeholder)
+ */
+int export_schedule(const char* filename, const char* format) {
+    (void)filename; // Suppress unused parameter warning
+    (void)format;   // Suppress unused parameter warning
+    // TODO: Implement export functionality
+    return -1;
+}
+
+/**
+ * @brief Get pointer to global app data
+ */
+AppData* get_app_data(void) {
+    return &app_data;
+}

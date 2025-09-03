@@ -105,11 +105,11 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 - [x] Define `TimeSlot` structure with day_of_week, start_time, end_time
 - [x] Define `Constraint` structure with type, parameters, priority
 
-#### [ ] File Format Support
-- [ ] Implement CSV parser for club/team data
-  - [ ] Parse club information (ID, name, contact, venue details)
-  - [ ] Parse team information (ID, name, division, club_id)
-  - [ ] Parse preference data (team_id, preference_type, parameters)
+#### [x] File Format Support
+- [x] Implement CSV parser for club/team data
+  - [x] Parse club information (ID, name, contact, venue details)
+  - [x] Parse team information (ID, name, division, club_id)
+  - [x] Parse preference data (team_id, preference_type, parameters)
 - [ ] Implement JSON parser for complex rule definitions
   - [ ] Support nested preference structures
   - [ ] Handle conditional constraints ("if team A plays home, then...")
