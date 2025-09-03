@@ -13,6 +13,9 @@ TEST_DIR = tests
 
 # Source files
 SRCS = $(wildcard $(SRC_DIR)/*.c)
+# Exclude main.c for test builds
+MAIN_SRC = $(SRC_DIR)/main.c
+OTHER_SRCS = $(filter-out $(MAIN_SRC), $(SRCS))
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(SRCS))
 DEPS = $(wildcard $(INC_DIR)/*.h)
 
@@ -48,7 +51,7 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c $(DEPS)
 test: directories $(TEST_TARGET)
 	./$(TEST_TARGET)
 
-$(TEST_TARGET): $(TEST_OBJS) $(filter-out $(BUILD_DIR)/main.o, $(OBJS))
+$(TEST_TARGET): $(TEST_OBJS) $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(OTHER_SRCS))
 	$(CC) $^ -o $@ -lm -lcunit
 
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c $(DEPS)

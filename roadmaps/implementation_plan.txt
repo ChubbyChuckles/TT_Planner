@@ -126,9 +126,9 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 - [x] Validate constraint references point to existing entities
 
 ### Step 2: Rule Definition and Node-Based System
+#### [x] Node System Architecture
 
-#### [ ] Node System Architecture
-- [ ] Design base `Node` structure with type, position, connections
+- [x] Design base `Node` structure with type, position, connections
 - [ ] Implement `TeamNode` for representing teams in rule graph
 - [ ] Implement `ConstraintNode` for various constraint types
 - [ ] Implement `ConditionNode` for if-then rules

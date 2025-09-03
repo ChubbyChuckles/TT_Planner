@@ -5,6 +5,7 @@
 #include <string.h>
 #include "../include/data_structures.h"
 #include "../include/data_input.h"
+#include "../include/rule_engine.h"
 
 /* Test suite setup and teardown */
 int init_test_suite(void) {
@@ -105,6 +106,66 @@ void test_season_config_loading(void) {
     CU_ASSERT_PTR_NOT_NULL(data->season->blackout_dates);
 }
 
+void test_node_creation(void) {
+    // Test creating a node
+    Node* node = create_node(NODE_TYPE_TEAM, "Test Team Node", 100.0f, 200.0f);
+    CU_ASSERT_PTR_NOT_NULL(node);
+    CU_ASSERT_EQUAL(node->type, NODE_TYPE_TEAM);
+    CU_ASSERT_STRING_EQUAL(node->title, "Test Team Node");
+    CU_ASSERT_EQUAL(node->x, 100.0f);
+    CU_ASSERT_EQUAL(node->y, 200.0f);
+    CU_ASSERT_EQUAL(node->num_inputs, 0);
+    CU_ASSERT_EQUAL(node->num_outputs, 0);
+
+    // Check it's added to app data
+    AppData* data = get_app_data();
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->num_nodes, 1);
+    CU_ASSERT_PTR_EQUAL(data->nodes[0], node);
+
+    // Clean up
+    delete_node(node);
+    CU_ASSERT_EQUAL(data->num_nodes, 0);
+}
+
+void test_node_connections(void) {
+    // Create two nodes
+    Node* node1 = create_node(NODE_TYPE_TEAM, "Node 1", 0.0f, 0.0f);
+    Node* node2 = create_node(NODE_TYPE_CONSTRAINT, "Node 2", 100.0f, 100.0f);
+    CU_ASSERT_PTR_NOT_NULL(node1);
+    CU_ASSERT_PTR_NOT_NULL(node2);
+
+    // Test adding connections
+    int result = add_node_output(node1, node2->id, "connection_label");
+    CU_ASSERT_EQUAL(result, 0);
+    CU_ASSERT_EQUAL(node1->num_outputs, 1);
+    CU_ASSERT_EQUAL(node2->num_inputs, 1);
+
+    // Test finding nodes
+    Node* found = find_node_by_id(node1->id);
+    CU_ASSERT_PTR_EQUAL(found, node1);
+    found = find_node_by_id(node2->id);
+    CU_ASSERT_PTR_EQUAL(found, node2);
+    found = find_node_by_id(999); // Non-existent
+    CU_ASSERT_PTR_NULL(found);
+
+    // Test validation
+    result = validate_node_connections(node1);
+    CU_ASSERT_EQUAL(result, 0);
+    result = validate_node_connections(node2);
+    CU_ASSERT_EQUAL(result, 0);
+
+    // Test removing connections
+    result = remove_node_output(node1, node2->id);
+    CU_ASSERT_EQUAL(result, 0);
+    CU_ASSERT_EQUAL(node1->num_outputs, 0);
+    CU_ASSERT_EQUAL(node2->num_inputs, 0);
+
+    // Clean up
+    delete_node(node1);
+    delete_node(node2);
+}
+
 
 /* Main test runner */
 int main(int argc, char* argv[]) {
@@ -151,6 +212,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_season_config_loading", test_season_config_loading))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_node_creation", test_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_node_connections", test_node_connections))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

@@ -39,6 +39,40 @@ typedef struct {
 } Season;
 
 /**
+ * @brief Node types for rule definition system
+ */
+typedef enum {
+    NODE_TYPE_TEAM,         /**< Represents a team */
+    NODE_TYPE_CONSTRAINT,   /**< Represents a constraint */
+    NODE_TYPE_CONDITION,    /**< Represents a conditional rule */
+    NODE_TYPE_PREFERENCE    /**< Represents a preference */
+} NodeType;
+
+/**
+ * @brief Connection between nodes
+ */
+typedef struct {
+    int from_node_id;       /**< ID of source node */
+    int to_node_id;         /**< ID of target node */
+    char* label;            /**< Connection label/description */
+} Connection;
+
+/**
+ * @brief Base node structure for rule definition system
+ */
+typedef struct {
+    int id;                 /**< Unique node identifier */
+    NodeType type;          /**< Type of node */
+    float x, y;             /**< Position in node editor */
+    char* title;            /**< Node title/label */
+    void* data;             /**< Type-specific data */
+    Connection* inputs;     /**< Input connections */
+    int num_inputs;         /**< Number of input connections */
+    Connection* outputs;    /**< Output connections */
+    int num_outputs;        /**< Number of output connections */
+} Node;
+
+/**
  * @brief Constraint structure for scheduling rules
  */
 typedef struct {
@@ -118,6 +152,10 @@ typedef struct {
     Preference** preferences; /**< Array of all preferences */
     int num_preferences;      /**< Number of preferences */
     Season* season;     /**< Season configuration */
+    Node** nodes;       /**< Array of all rule nodes */
+    int num_nodes;      /**< Number of nodes */
+    Connection** connections; /**< Array of all connections */
+    int num_connections;      /**< Number of connections */
 } AppData;
 
 #endif /* DATA_STRUCTURES_H */
