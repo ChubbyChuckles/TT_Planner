@@ -6,6 +6,7 @@
 #include "../include/data_structures.h"
 #include "../include/data_input.h"
 #include "../include/rule_engine.h"
+#include "../include/scheduler.h"
 
 /* Test suite setup and teardown */
 int init_test_suite(void) {
@@ -635,6 +636,97 @@ void test_preference_node_creation(void) {
     delete_node(pref_node);
 }
 
+void test_round_robin_generation(void) {
+    // Create test teams
+    Team* team1 = malloc(sizeof(Team));
+    Team* team2 = malloc(sizeof(Team));
+    Team* team3 = malloc(sizeof(Team));
+
+    team1->id = 1;
+    team2->id = 2;
+    team3->id = 3;
+
+    Team* teams[] = {team1, team2, team3};
+
+    // Generate round-robin schedule
+    Match** matches = generate_round_robin_schedule(teams, 3, 1);
+    CU_ASSERT_PTR_NOT_NULL(matches);
+
+    // Should generate 3 matches for 3 teams (n*(n-1)/2)
+    // Check that all matches are generated
+    CU_ASSERT_PTR_NOT_NULL(matches[0]);
+    CU_ASSERT_PTR_NOT_NULL(matches[1]);
+    CU_ASSERT_PTR_NOT_NULL(matches[2]);
+    // Note: The array is not NULL-terminated in this implementation
+
+    // Clean up
+    for (int i = 0; i < 3; i++) { // We know there should be 3 matches
+        if (matches[i]) {
+            free(matches[i]->venue);
+            free(matches[i]);
+        }
+    }
+    free(matches);
+    free(team1);
+    free(team2);
+    free(team3);
+}
+
+void test_time_slot_assignment(void) {
+    // Create test matches
+    Match* match1 = malloc(sizeof(Match));
+    Match* match2 = malloc(sizeof(Match));
+    match1->venue = NULL;
+    match2->venue = NULL;
+
+    Match* matches[] = {match1, match2};
+
+    // Create test time slots
+    TimeSlot slots[] = {
+        {1, 540, 1020}, // Monday 9:00-17:00
+        {2, 600, 1080}  // Tuesday 10:00-18:00
+    };
+
+    // Assign time slots
+    int result = assign_time_slots(matches, 2, slots, 2);
+    CU_ASSERT_EQUAL(result, 0);
+    CU_ASSERT_EQUAL(match1->time, 540);
+    CU_ASSERT_EQUAL(match2->time, 600);
+
+    // Clean up
+    free(match1->venue);
+    free(match1);
+    free(match2->venue);
+    free(match2);
+}
+
+void test_venue_assignment(void) {
+    // Create test matches
+    Match* match1 = malloc(sizeof(Match));
+    Match* match2 = malloc(sizeof(Match));
+    Match* match3 = malloc(sizeof(Match));
+
+    Match* matches[] = {match1, match2, match3};
+
+    // Create test venues
+    char* venues[] = {"Venue A", "Venue B"};
+
+    // Assign venues
+    int result = assign_venues(matches, 3, venues, 2);
+    CU_ASSERT_EQUAL(result, 0);
+    CU_ASSERT_STRING_EQUAL(match1->venue, "Venue A");
+    CU_ASSERT_STRING_EQUAL(match2->venue, "Venue B");
+    CU_ASSERT_STRING_EQUAL(match3->venue, "Venue A");
+
+    // Clean up
+    free(match1->venue);
+    free(match1);
+    free(match2->venue);
+    free(match2);
+    free(match3->venue);
+    free(match3);
+}
+
 void test_rule_translation(void) {
     // Clear any existing data
     clear_app_data();
@@ -882,6 +974,21 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_rule_translation", test_rule_translation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_round_robin_generation", test_round_robin_generation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_time_slot_assignment", test_time_slot_assignment))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_venue_assignment", test_venue_assignment))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

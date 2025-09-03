@@ -157,11 +157,11 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 
 ### Step 3: Scheduling Logic
 
-#### [ ] Constraint Satisfaction Problem (CSP) Setup
-- [ ] Define variables: matches, time slots, venues
-- [ ] Define domains: possible values for each variable
-- [ ] Implement constraint propagation algorithms
-- [ ] Set up backtracking search with heuristics
+#### [x] Constraint Satisfaction Problem (CSP) Setup
+- [x] Define variables: matches, time slots, venues
+- [x] Define domains: possible values for each variable
+- [x] Implement constraint propagation algorithms
+- [x] Set up backtracking search with heuristics
 
 #### [ ] Core Scheduling Algorithms
 - [ ] **Round-robin generation**: Create base match pairings for two rounds

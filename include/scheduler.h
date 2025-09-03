@@ -3,46 +3,73 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include "data_structures.h"
 
 /**
- * @brief Generate match schedule for a division
+ * @brief Generate round-robin match schedule
  *
- * @param division_id ID of the division to schedule
+ * @param teams Array of teams to schedule
+ * @param num_teams Number of teams
+ * @param rounds Number of rounds (each team plays every other team 'rounds' times)
+ * @return Match** Array of generated matches, NULL on failure
+ */
+Match** generate_round_robin_schedule(Team** teams, int num_teams, int rounds);
+
+/**
+ * @brief Assign time slots to matches
+ *
+ * @param matches Array of matches to schedule
+ * @param num_matches Number of matches
+ * @param available_slots Array of available time slots
+ * @param num_slots Number of available slots
  * @return int 0 on success, -1 on failure
  */
-int generate_schedule(int division_id);
+int assign_time_slots(Match** matches, int num_matches,
+                     TimeSlot* available_slots, int num_slots);
 
 /**
- * @brief Apply constraints to the scheduling algorithm
+ * @brief Assign venues to matches
  *
- * @param constraints Array of constraint definitions
- * @param num_constraints Number of constraints
+ * @param matches Array of matches to schedule
+ * @param num_matches Number of matches
+ * @param venues Array of available venues
+ * @param num_venues Number of venues
  * @return int 0 on success, -1 on failure
  */
-int apply_constraints(void* constraints, int num_constraints);
+int assign_venues(Match** matches, int num_matches,
+                 char** venues, int num_venues);
 
 /**
- * @brief Optimize schedule based on preferences
+ * @brief Solve constraint satisfaction problem for scheduling
  *
- * @param preferences Array of preference definitions
- * @param num_preferences Number of preferences
+ * @param csp CSP problem to solve
  * @return int 0 on success, -1 on failure
  */
-int optimize_schedule(void* preferences, int num_preferences);
+int solve_csp(CSPProblem* csp);
 
 /**
- * @brief Validate generated schedule for conflicts
+ * @brief Check if current assignment satisfies all constraints
  *
- * @return int 0 if valid, -1 if conflicts found
+ * @param csp CSP problem
+ * @return int 1 if satisfied, 0 if not, -1 on error
  */
-int validate_schedule(void);
+int check_constraints_satisfied(CSPProblem* csp);
 
 /**
- * @brief Get schedule statistics
+ * @brief Apply constraint propagation to reduce domains
  *
- * @param stats Pointer to statistics structure
+ * @param csp CSP problem
  * @return int 0 on success, -1 on failure
  */
-int get_schedule_stats(void* stats);
+int apply_constraint_propagation(CSPProblem* csp);
+
+/**
+ * @brief Backtracking search with heuristics
+ *
+ * @param csp CSP problem
+ * @param current_variable Index of current variable to assign
+ * @return int 1 if solution found, 0 if not, -1 on error
+ */
+int backtracking_search(CSPProblem* csp, int current_variable);
 
 #endif /* SCHEDULER_H */
