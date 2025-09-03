@@ -109,6 +109,10 @@ void delete_node(Node* node) {
                 // ConditionalNodeData has no dynamic memory
                 break;
             }
+            case NODE_TYPE_DATE_RANGE: {
+                // DateRangeNodeData has no dynamic memory
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -353,6 +357,44 @@ Node* create_conditional_node(const char* title, float x, float y,
 }
 
 /**
+ * @brief Evaluate if a date satisfies a DateRangeNode
+ */
+PreferenceLevel evaluate_date_range_node(Node* date_node, time_t date) {
+    if (!date_node || date_node->type != NODE_TYPE_DATE_RANGE) {
+        return -1; // Error
+    }
+
+    DateRangeNodeData* data = (DateRangeNodeData*)date_node->data;
+    if (!data) return -1;
+
+    // Check if date falls within the range
+    int in_range = (date >= data->start_date && date <= data->end_date);
+
+    // For recurring ranges, check if date matches the recurring pattern
+    if (data->is_recurring && data->recurring_interval > 0) {
+        // Calculate time difference from start date
+        time_t diff = date - data->start_date;
+        int days_diff = diff / (24 * 60 * 60); // Convert to days
+        in_range = (days_diff % data->recurring_interval == 0);
+    }
+
+    // Determine satisfaction level based on range type
+    switch (data->range_type) {
+        case DATE_RANGE_AVAILABLE:
+            return in_range ? PREFERENCE_ACCEPTABLE : PREFERENCE_FORBIDDEN;
+
+        case DATE_RANGE_BLACKOUT:
+            return in_range ? PREFERENCE_FORBIDDEN : PREFERENCE_ACCEPTABLE;
+
+        case DATE_RANGE_PREFERRED:
+            return in_range ? PREFERENCE_PREFERRED : PREFERENCE_AVOID;
+
+        default:
+            return PREFERENCE_ACCEPTABLE;
+    }
+}
+
+/**
  * @brief Evaluate a ConditionalNode
  */
 PreferenceLevel evaluate_conditional_node(Node* conditional_node) {
@@ -574,6 +616,34 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a DateRangeNode for defining date range constraints
+ */
+Node* create_date_range_node(const char* title, float x, float y,
+                             DateRangeType range_type, time_t start_date, time_t end_date,
+                             int is_recurring, int recurring_interval, PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_DATE_RANGE, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate DateRangeNodeData
+    DateRangeNodeData* data = malloc(sizeof(DateRangeNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->range_type = range_type;
+    data->start_date = start_date;
+    data->end_date = end_date;
+    data->is_recurring = is_recurring;
+    data->recurring_interval = recurring_interval;
+    data->level = level;
+
+    node->data = data;
+    return node;
 }
 
 /**

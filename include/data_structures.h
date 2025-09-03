@@ -47,7 +47,8 @@ typedef enum {
     NODE_TYPE_CONDITION,    /**< Represents a conditional rule */
     NODE_TYPE_PREFERENCE,   /**< Represents a preference */
     NODE_TYPE_TIME_CONSTRAINT, /**< Represents time-based constraints */
-    NODE_TYPE_VENUE_CONSTRAINT  /**< Represents venue-based constraints */
+    NODE_TYPE_VENUE_CONSTRAINT,  /**< Represents venue-based constraints */
+    NODE_TYPE_DATE_RANGE    /**< Represents date range constraints */
 } NodeType;
 
 /**
@@ -133,6 +134,27 @@ typedef struct {
     int consequence_node_id;        /**< ID of node representing the consequence */
     PreferenceLevel level;          /**< Preference level for this conditional */
 } ConditionalNodeData;
+
+/**
+ * @brief Date range constraint types
+ */
+typedef enum {
+    DATE_RANGE_AVAILABLE,   /**< Dates when matches can be scheduled */
+    DATE_RANGE_BLACKOUT,    /**< Dates when matches cannot be scheduled */
+    DATE_RANGE_PREFERRED    /**< Preferred date ranges */
+} DateRangeType;
+
+/**
+ * @brief Data structure for DateRangeNode
+ */
+typedef struct {
+    DateRangeType range_type;       /**< Type of date range constraint */
+    time_t start_date;              /**< Start date of the range */
+    time_t end_date;                /**< End date of the range */
+    int is_recurring;               /**< Whether this is a recurring range */
+    int recurring_interval;         /**< Recurring interval in days (0 = one-time) */
+    PreferenceLevel level;          /**< Preference level for this constraint */
+} DateRangeNodeData;
 
 /**
  * @brief Base node structure for rule definition system

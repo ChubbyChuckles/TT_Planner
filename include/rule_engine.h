@@ -193,4 +193,31 @@ Node* create_conditional_node(const char* title, float x, float y,
  */
 PreferenceLevel evaluate_conditional_node(Node* conditional_node);
 
+/**
+ * @brief Create a DateRangeNode for defining date range constraints
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param range_type Type of date range constraint
+ * @param start_date Start date of the range
+ * @param end_date End date of the range
+ * @param is_recurring Whether this is a recurring range
+ * @param recurring_interval Recurring interval in days (0 = one-time)
+ * @param level Preference level for this constraint
+ * @return Node* Created DateRangeNode, NULL on failure
+ */
+Node* create_date_range_node(const char* title, float x, float y,
+                             DateRangeType range_type, time_t start_date, time_t end_date,
+                             int is_recurring, int recurring_interval, PreferenceLevel level);
+
+/**
+ * @brief Evaluate if a date satisfies a DateRangeNode
+ *
+ * @param date_node The DateRangeNode
+ * @param date Date to evaluate
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_date_range_node(Node* date_node, time_t date);
+
 #endif /* RULE_ENGINE_H */

@@ -444,6 +444,71 @@ void test_conditional_node_evaluation(void) {
     delete_node(consequence_node);
 }
 
+void test_date_range_node_creation(void) {
+    // Test creating DateRangeNode
+    time_t start_date = 1640995200; // 2022-01-01
+    time_t end_date = 1641081600;   // 2022-01-02
+
+    Node* date_node = create_date_range_node("Date Range", 0.0f, 0.0f,
+                                           DATE_RANGE_BLACKOUT, start_date, end_date,
+                                           0, 0, PREFERENCE_FORBIDDEN);
+    CU_ASSERT_PTR_NOT_NULL(date_node);
+    CU_ASSERT_EQUAL(date_node->type, NODE_TYPE_DATE_RANGE);
+    CU_ASSERT_STRING_EQUAL(date_node->title, "Date Range");
+    CU_ASSERT_PTR_NOT_NULL(date_node->data);
+
+    DateRangeNodeData* data = (DateRangeNodeData*)date_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->range_type, DATE_RANGE_BLACKOUT);
+    CU_ASSERT_EQUAL(data->start_date, start_date);
+    CU_ASSERT_EQUAL(data->end_date, end_date);
+    CU_ASSERT_EQUAL(data->is_recurring, 0);
+    CU_ASSERT_EQUAL(data->recurring_interval, 0);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_FORBIDDEN);
+
+    // Clean up
+    delete_node(date_node);
+}
+
+void test_date_range_node_evaluation(void) {
+    // Create a blackout date range
+    time_t start_date = 1640995200; // 2022-01-01
+    time_t end_date = 1641081600;   // 2022-01-02
+
+    Node* blackout_node = create_date_range_node("Blackout", 0.0f, 0.0f,
+                                               DATE_RANGE_BLACKOUT, start_date, end_date,
+                                               0, 0, PREFERENCE_FORBIDDEN);
+    CU_ASSERT_PTR_NOT_NULL(blackout_node);
+
+    // Test date within blackout range
+    time_t test_date = 1641038400; // 2022-01-01 12:00
+    PreferenceLevel result = evaluate_date_range_node(blackout_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test date outside blackout range
+    test_date = 1641168000; // 2022-01-03
+    result = evaluate_date_range_node(blackout_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Create a preferred date range
+    Node* preferred_node = create_date_range_node("Preferred", 0.0f, 0.0f,
+                                                DATE_RANGE_PREFERRED, start_date, end_date,
+                                                0, 0, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(preferred_node);
+
+    // Test date within preferred range
+    result = evaluate_date_range_node(preferred_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID); // Outside range
+
+    test_date = 1641038400; // Inside range
+    result = evaluate_date_range_node(preferred_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(blackout_node);
+    delete_node(preferred_node);
+}
+
 void test_time_constraint_evaluation(void) {
     // Create a TimeConstraintNode
     int preferred_days[] = {1, 3}; // Monday, Wednesday
@@ -579,6 +644,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_conditional_node_evaluation", test_conditional_node_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_date_range_node_creation", test_date_range_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_date_range_node_evaluation", test_date_range_node_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }
