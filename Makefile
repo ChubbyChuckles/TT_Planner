@@ -16,6 +16,8 @@ SRCS = $(wildcard $(SRC_DIR)/*.c)
 # Exclude main.c for test builds
 MAIN_SRC = $(SRC_DIR)/main.c
 OTHER_SRCS = $(filter-out $(MAIN_SRC), $(SRCS))
+# Test source files
+TEST_SRCS = $(wildcard $(TEST_DIR)/*.c)
 OBJS = $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(SRCS))
 DEPS = $(wildcard $(INC_DIR)/*.h)
 
@@ -26,6 +28,9 @@ TEST_OBJS = $(patsubst $(TEST_DIR)/%.c, $(BUILD_DIR)/%.o, $(TEST_SRCS))
 # Target executable
 TARGET = $(BUILD_DIR)/tt_planner
 TEST_TARGET = $(BUILD_DIR)/test_runner
+
+# Main test file (use the new one)
+MAIN_TEST_SRC = $(TEST_DIR)/test_main_new.c
 
 # Default target
 all: directories $(TARGET)
@@ -51,10 +56,14 @@ $(BUILD_DIR)/%.o: $(SRC_DIR)/%.c $(DEPS)
 test: directories $(TEST_TARGET)
 	./$(TEST_TARGET)
 
-$(TEST_TARGET): $(TEST_OBJS) $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(OTHER_SRCS))
+$(TEST_TARGET): $(BUILD_DIR)/test_main_new.o $(patsubst $(SRC_DIR)/%.c, $(BUILD_DIR)/%.o, $(OTHER_SRCS))
 	$(CC) $^ -o $@ -lm -lcunit
 
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c $(DEPS)
+	$(CC) -Wall -Wextra -Werror -std=c11 -Iinclude -c $< -o $@
+
+# Special rule for test_main_new.c to include test files
+$(BUILD_DIR)/test_main_new.o: $(TEST_DIR)/test_main_new.c $(TEST_DIR)/test_basic.c $(TEST_DIR)/test_data.c $(TEST_DIR)/test_nodes.c $(TEST_DIR)/test_constraints.c $(TEST_DIR)/test_scheduler.c $(DEPS)
 	$(CC) -Wall -Wextra -Werror -std=c11 -Iinclude -c $< -o $@
 
 # Clean build artifacts

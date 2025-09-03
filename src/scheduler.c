@@ -4,6 +4,7 @@
 #include <time.h>
 #include "../include/scheduler.h"
 #include "../include/data_input.h"
+#include "../include/rule_engine.h"
 
 /**
  * @brief Generate round-robin match schedule
@@ -141,4 +142,135 @@ int backtracking_search(CSPProblem* csp, int current_variable) {
     }
 
     return 0; // No solution found
+}
+
+/**
+ * @brief Calculate preference weight based on preference level
+ */
+static float calculate_preference_weight(PreferenceLevel level) {
+    switch (level) {
+        case PREFERENCE_FORBIDDEN:
+            return -1000.0f; // Strong negative penalty
+        case PREFERENCE_AVOID:
+            return -100.0f;  // Negative penalty
+        case PREFERENCE_ACCEPTABLE:
+            return 0.0f;     // Neutral
+        case PREFERENCE_PREFERRED:
+            return 100.0f;   // Positive reward
+        case PREFERENCE_REQUIRED:
+            return 1000.0f;  // Strong positive reward
+        default:
+            return 0.0f;
+    }
+}
+
+/**
+ * @brief Evaluate time constraint satisfaction for a match
+ */
+static float evaluate_time_constraint_for_match(Match* match, Node* time_node) {
+    if (!match || !time_node || time_node->type != NODE_TYPE_TIME_CONSTRAINT) {
+        return 0.0f;
+    }
+
+    TimeConstraintNodeData* data = (TimeConstraintNodeData*)time_node->data;
+    if (!data) return 0.0f;
+
+    // Convert match time to day of week and time
+    // For now, assume we have day_of_week available or can calculate it
+    int day_of_week = 0; // TODO: Calculate from match date
+    int start_time = match->time;
+    int end_time = match->time + 120; // Assume 2-hour matches
+
+    PreferenceLevel satisfaction = evaluate_time_constraint(time_node, day_of_week, start_time, end_time);
+    return calculate_preference_weight(satisfaction);
+}
+
+/**
+ * @brief Evaluate venue constraint satisfaction for a match
+ */
+static float evaluate_venue_constraint_for_match(Match* match, Node* venue_node) {
+    if (!match || !venue_node || venue_node->type != NODE_TYPE_VENUE_CONSTRAINT) {
+        return 0.0f;
+    }
+
+    VenueConstraintNodeData* data = (VenueConstraintNodeData*)venue_node->data;
+    if (!data) return 0.0f;
+
+    // Determine if this is a home game for the team
+    int is_home = (match->home_team_id == data->team_id);
+
+    PreferenceLevel satisfaction = evaluate_venue_constraint(venue_node, match->venue, is_home);
+    return calculate_preference_weight(satisfaction);
+}
+
+/**
+ * @brief Calculate overall preference score for a schedule
+ */
+float calculate_schedule_preference_score(Match** matches, int num_matches) {
+    if (!matches || num_matches == 0) return 0.0f;
+
+    AppData* app_data = get_app_data();
+    if (!app_data) return 0.0f;
+
+    float total_score = 0.0f;
+    int constraint_count = 0;
+
+    // Evaluate each match against all time and venue constraints
+    for (int i = 0; i < num_matches; i++) {
+        Match* match = matches[i];
+        if (!match) continue;
+
+        // Check time constraints
+        for (int j = 0; j < app_data->num_nodes; j++) {
+            Node* node = app_data->nodes[j];
+            if (node && node->type == NODE_TYPE_TIME_CONSTRAINT) {
+                float score = evaluate_time_constraint_for_match(match, node);
+                total_score += score;
+                constraint_count++;
+            }
+        }
+
+        // Check venue constraints
+        for (int j = 0; j < app_data->num_nodes; j++) {
+            Node* node = app_data->nodes[j];
+            if (node && node->type == NODE_TYPE_VENUE_CONSTRAINT) {
+                VenueConstraintNodeData* data = (VenueConstraintNodeData*)node->data;
+                if (data && (data->team_id == match->home_team_id || data->team_id == match->away_team_id)) {
+                    float score = evaluate_venue_constraint_for_match(match, node);
+                    total_score += score;
+                    constraint_count++;
+                }
+            }
+        }
+    }
+
+    // Return average score if we have constraints, otherwise return 0
+    return constraint_count > 0 ? total_score / constraint_count : 0.0f;
+}
+
+/**
+ * @brief Find the best schedule among multiple options using preference scoring
+ */
+Match** select_best_schedule(Match*** schedule_options, int num_options, int matches_per_schedule) {
+    if (!schedule_options || num_options == 0 || matches_per_schedule == 0) {
+        return NULL;
+    }
+
+    float best_score = -999999.0f;
+    Match** best_schedule = NULL;
+
+    // Evaluate each schedule option
+    for (int i = 0; i < num_options; i++) {
+        Match** schedule = schedule_options[i];
+        if (!schedule) continue;
+
+        float score = calculate_schedule_preference_score(schedule, matches_per_schedule);
+
+        if (score > best_score) {
+            best_score = score;
+            best_schedule = schedule;
+        }
+    }
+
+    return best_schedule;
 }

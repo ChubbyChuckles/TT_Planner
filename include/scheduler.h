@@ -72,4 +72,23 @@ int apply_constraint_propagation(CSPProblem* csp);
  */
 int backtracking_search(CSPProblem* csp, int current_variable);
 
+/**
+ * @brief Calculate overall preference score for a schedule
+ *
+ * @param matches Array of matches in the schedule
+ * @param num_matches Number of matches
+ * @return float Preference score (higher is better)
+ */
+float calculate_schedule_preference_score(Match** matches, int num_matches);
+
+/**
+ * @brief Find the best schedule among multiple options using preference scoring
+ *
+ * @param schedule_options Array of schedule options
+ * @param num_options Number of schedule options
+ * @param matches_per_schedule Number of matches in each schedule
+ * @return Match** Best schedule, NULL on failure
+ */
+Match** select_best_schedule(Match*** schedule_options, int num_options, int matches_per_schedule);
+
 #endif /* SCHEDULER_H */

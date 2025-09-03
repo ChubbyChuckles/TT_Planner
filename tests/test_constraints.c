@@ -1,0 +1,460 @@
+#include <CUnit/CUnit.h>
+#include <CUnit/Basic.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "../include/data_structures.h"
+#include "../include/data_input.h"
+#include "../include/rule_engine.h"
+
+/* Test cases */
+void test_time_constraint_node_creation(void) {
+    // Test creating TimeConstraintNode
+    int preferred_days[] = {1, 3, 5}; // Monday, Wednesday, Friday
+    TimeSlot preferred_slots[] = {
+        {1, 540, 1020}, // Monday 9:00-17:00
+        {3, 600, 1080}  // Wednesday 10:00-18:00
+    };
+    int blackout_days[] = {0, 6}; // Sunday, Saturday
+
+    Node* time_node = create_time_constraint_node("Time Constraints", 0.0f, 0.0f,
+                                                preferred_days, 3,
+                                                preferred_slots, 2,
+                                                blackout_days, 2,
+                                                PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(time_node);
+    CU_ASSERT_EQUAL(time_node->type, NODE_TYPE_TIME_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(time_node->title, "Time Constraints");
+    CU_ASSERT_PTR_NOT_NULL(time_node->data);
+
+    TimeConstraintNodeData* data = (TimeConstraintNodeData*)time_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+    CU_ASSERT_EQUAL(data->num_preferred_days, 3);
+    CU_ASSERT_EQUAL(data->preferred_days[0], 1);
+    CU_ASSERT_EQUAL(data->preferred_days[1], 3);
+    CU_ASSERT_EQUAL(data->preferred_days[2], 5);
+    CU_ASSERT_EQUAL(data->num_preferred_slots, 2);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].day_of_week, 1);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].start_time, 540);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].end_time, 1020);
+    CU_ASSERT_EQUAL(data->num_blackout_days, 2);
+    CU_ASSERT_EQUAL(data->blackout_days[0], 0);
+    CU_ASSERT_EQUAL(data->blackout_days[1], 6);
+
+    // Clean up
+    delete_node(time_node);
+}
+
+void test_venue_constraint_node_creation(void) {
+    // Test creating VenueConstraintNode
+    char* preferred_venues[] = {"Venue A", "Venue B"};
+    char* forbidden_venues[] = {"Venue C"};
+
+    Node* venue_node = create_venue_constraint_node("Venue Constraints", 0.0f, 0.0f,
+                                                   1, VENUE_SPECIFIC,
+                                                   preferred_venues, 2,
+                                                   forbidden_venues, 1,
+                                                   PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(venue_node);
+    CU_ASSERT_EQUAL(venue_node->type, NODE_TYPE_VENUE_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(venue_node->title, "Venue Constraints");
+    CU_ASSERT_PTR_NOT_NULL(venue_node->data);
+
+    VenueConstraintNodeData* data = (VenueConstraintNodeData*)venue_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->team_id, 1);
+    CU_ASSERT_EQUAL(data->pref_type, VENUE_SPECIFIC);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+    CU_ASSERT_EQUAL(data->num_preferred_venues, 2);
+    CU_ASSERT_STRING_EQUAL(data->preferred_venues[0], "Venue A");
+    CU_ASSERT_STRING_EQUAL(data->preferred_venues[1], "Venue B");
+    CU_ASSERT_EQUAL(data->num_forbidden_venues, 1);
+    CU_ASSERT_STRING_EQUAL(data->forbidden_venues[0], "Venue C");
+
+    // Clean up
+    delete_node(venue_node);
+}
+
+void test_venue_constraint_evaluation(void) {
+    // Create a VenueConstraintNode with home preference
+    Node* home_node = create_venue_constraint_node("Home Preference", 0.0f, 0.0f,
+                                                  1, VENUE_HOME,
+                                                  NULL, 0,
+                                                  NULL, 0,
+                                                  PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(home_node);
+
+    // Test home game
+    PreferenceLevel result = evaluate_venue_constraint(home_node, "Venue A", 1); // is_home = 1
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test away game
+    result = evaluate_venue_constraint(home_node, "Venue B", 0); // is_home = 0
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Create a VenueConstraintNode with specific venue preference
+    char* preferred_venues[] = {"Venue A", "Venue B"};
+    Node* specific_node = create_venue_constraint_node("Specific Venue", 0.0f, 0.0f,
+                                                      1, VENUE_SPECIFIC,
+                                                      preferred_venues, 2,
+                                                      NULL, 0,
+                                                      PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(specific_node);
+
+    // Test preferred venue
+    result = evaluate_venue_constraint(specific_node, "Venue A", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test non-preferred venue
+    result = evaluate_venue_constraint(specific_node, "Venue C", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Create a VenueConstraintNode with forbidden venue
+    char* forbidden_venues[] = {"Venue C"};
+    Node* forbidden_node = create_venue_constraint_node("Forbidden Venue", 0.0f, 0.0f,
+                                                       1, VENUE_NEUTRAL,
+                                                       NULL, 0,
+                                                       forbidden_venues, 1,
+                                                       PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(forbidden_node);
+
+    // Test forbidden venue
+    result = evaluate_venue_constraint(forbidden_node, "Venue C", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test allowed venue
+    result = evaluate_venue_constraint(forbidden_node, "Venue A", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Clean up
+    delete_node(home_node);
+    delete_node(specific_node);
+    delete_node(forbidden_node);
+}
+
+void test_time_constraint_evaluation(void) {
+    // Create a TimeConstraintNode
+    int preferred_days[] = {1, 3}; // Monday, Wednesday
+    TimeSlot preferred_slots[] = {
+        {1, 540, 1020} // Monday 9:00-17:00
+    };
+    int blackout_days[] = {0}; // Sunday
+
+    Node* time_node = create_time_constraint_node("Test Time", 0.0f, 0.0f,
+                                                preferred_days, 2,
+                                                preferred_slots, 1,
+                                                blackout_days, 1,
+                                                PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(time_node);
+
+    // Test blackout day
+    PreferenceLevel result = evaluate_time_constraint(time_node, 0, 540, 1020); // Sunday
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test preferred day and time
+    result = evaluate_time_constraint(time_node, 1, 540, 1020); // Monday 9:00-17:00
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test preferred day but different time
+    result = evaluate_time_constraint(time_node, 1, 1080, 1140); // Monday 18:00-19:00
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Test non-preferred day
+    result = evaluate_time_constraint(time_node, 2, 540, 1020); // Tuesday
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Test preferred day but overlapping time
+    result = evaluate_time_constraint(time_node, 1, 480, 600); // Monday 8:00-10:00 (overlaps)
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Clean up
+    delete_node(time_node);
+}
+
+void test_conditional_node_creation(void) {
+    // Create condition and consequence nodes first
+    Node* condition_node = create_node(NODE_TYPE_TEAM, "Condition", 0.0f, 0.0f);
+    Node* consequence_node = create_node(NODE_TYPE_VENUE_CONSTRAINT, "Consequence", 100.0f, 100.0f);
+    CU_ASSERT_PTR_NOT_NULL(condition_node);
+    CU_ASSERT_PTR_NOT_NULL(consequence_node);
+
+    // Test creating ConditionalNode
+    Node* conditional_node = create_conditional_node("If-Then Rule", 50.0f, 50.0f,
+                                                   CONDITION_IF,
+                                                   condition_node->id, consequence_node->id,
+                                                   PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(conditional_node);
+    CU_ASSERT_EQUAL(conditional_node->type, NODE_TYPE_CONDITION);
+    CU_ASSERT_STRING_EQUAL(conditional_node->title, "If-Then Rule");
+    CU_ASSERT_PTR_NOT_NULL(conditional_node->data);
+
+    ConditionalNodeData* data = (ConditionalNodeData*)conditional_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->operator, CONDITION_IF);
+    CU_ASSERT_EQUAL(data->condition_node_id, condition_node->id);
+    CU_ASSERT_EQUAL(data->consequence_node_id, consequence_node->id);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(conditional_node);
+    delete_node(condition_node);
+    delete_node(consequence_node);
+}
+
+void test_conditional_node_evaluation(void) {
+    // Create condition and consequence nodes
+    Node* condition_node = create_node(NODE_TYPE_TEAM, "Condition", 0.0f, 0.0f);
+    Node* consequence_node = create_node(NODE_TYPE_VENUE_CONSTRAINT, "Consequence", 100.0f, 100.0f);
+    CU_ASSERT_PTR_NOT_NULL(condition_node);
+    CU_ASSERT_PTR_NOT_NULL(consequence_node);
+
+    // Test IF conditional
+    Node* if_node = create_conditional_node("If Rule", 0.0f, 0.0f,
+                                          CONDITION_IF,
+                                          condition_node->id, consequence_node->id,
+                                          PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(if_node);
+
+    PreferenceLevel result = evaluate_conditional_node(if_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED); // Since condition is assumed true
+
+    // Test IF_NOT conditional
+    Node* if_not_node = create_conditional_node("If Not Rule", 0.0f, 0.0f,
+                                              CONDITION_IF_NOT,
+                                              condition_node->id, consequence_node->id,
+                                              PREFERENCE_AVOID);
+    CU_ASSERT_PTR_NOT_NULL(if_not_node);
+
+    result = evaluate_conditional_node(if_not_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE); // Since condition is assumed true, if_not doesn't apply
+
+    // Clean up
+    delete_node(if_node);
+    delete_node(if_not_node);
+    delete_node(condition_node);
+    delete_node(consequence_node);
+}
+
+void test_date_range_node_creation(void) {
+    // Test creating DateRangeNode
+    time_t start_date = 1640995200; // 2022-01-01
+    time_t end_date = 1641081600;   // 2022-01-02
+
+    Node* date_node = create_date_range_node("Date Range", 0.0f, 0.0f,
+                                           DATE_RANGE_BLACKOUT, start_date, end_date,
+                                           0, 0, PREFERENCE_FORBIDDEN);
+    CU_ASSERT_PTR_NOT_NULL(date_node);
+    CU_ASSERT_EQUAL(date_node->type, NODE_TYPE_DATE_RANGE);
+    CU_ASSERT_STRING_EQUAL(date_node->title, "Date Range");
+    CU_ASSERT_PTR_NOT_NULL(date_node->data);
+
+    DateRangeNodeData* data = (DateRangeNodeData*)date_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->range_type, DATE_RANGE_BLACKOUT);
+    CU_ASSERT_EQUAL(data->start_date, start_date);
+    CU_ASSERT_EQUAL(data->end_date, end_date);
+    CU_ASSERT_EQUAL(data->is_recurring, 0);
+    CU_ASSERT_EQUAL(data->recurring_interval, 0);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_FORBIDDEN);
+
+    // Clean up
+    delete_node(date_node);
+}
+
+void test_date_range_node_evaluation(void) {
+    // Create a blackout date range
+    time_t start_date = 1640995200; // 2022-01-01
+    time_t end_date = 1641081600;   // 2022-01-02
+
+    Node* blackout_node = create_date_range_node("Blackout", 0.0f, 0.0f,
+                                               DATE_RANGE_BLACKOUT, start_date, end_date,
+                                               0, 0, PREFERENCE_FORBIDDEN);
+    CU_ASSERT_PTR_NOT_NULL(blackout_node);
+
+    // Test date within blackout range
+    time_t test_date = 1641038400; // 2022-01-01 12:00
+    PreferenceLevel result = evaluate_date_range_node(blackout_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test date outside blackout range
+    test_date = 1641168000; // 2022-01-03
+    result = evaluate_date_range_node(blackout_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Create a preferred date range
+    Node* preferred_node = create_date_range_node("Preferred", 0.0f, 0.0f,
+                                                DATE_RANGE_PREFERRED, start_date, end_date,
+                                                0, 0, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(preferred_node);
+
+    // Test date within preferred range
+    result = evaluate_date_range_node(preferred_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID); // Outside range
+
+    test_date = 1641038400; // Inside range
+    result = evaluate_date_range_node(preferred_node, test_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(blackout_node);
+    delete_node(preferred_node);
+}
+
+void test_frequency_node_creation(void) {
+    // Test creating FrequencyNode
+    int distribution[] = {2, 3, 2, 3};
+
+    Node* freq_node = create_frequency_node("Frequency Limit", 0.0f, 0.0f,
+                                          FREQUENCY_MAX_PER_PERIOD, 1,
+                                          3, 7, 2,
+                                          distribution, 4,
+                                          PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(freq_node);
+    CU_ASSERT_EQUAL(freq_node->type, NODE_TYPE_FREQUENCY);
+    CU_ASSERT_STRING_EQUAL(freq_node->title, "Frequency Limit");
+    CU_ASSERT_PTR_NOT_NULL(freq_node->data);
+
+    FrequencyNodeData* data = (FrequencyNodeData*)freq_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->freq_type, FREQUENCY_MAX_PER_PERIOD);
+    CU_ASSERT_EQUAL(data->team_id, 1);
+    CU_ASSERT_EQUAL(data->max_matches, 3);
+    CU_ASSERT_EQUAL(data->period_days, 7);
+    CU_ASSERT_EQUAL(data->min_days_between, 2);
+    CU_ASSERT_EQUAL(data->num_distribution_periods, 4);
+    CU_ASSERT_EQUAL(data->preferred_distribution[0], 2);
+    CU_ASSERT_EQUAL(data->preferred_distribution[1], 3);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(freq_node);
+}
+
+void test_frequency_node_evaluation(void) {
+    // Create a frequency node with max 2 matches per 7 days
+    Node* freq_node = create_frequency_node("Max per Week", 0.0f, 0.0f,
+                                          FREQUENCY_MAX_PER_PERIOD, 1,
+                                          2, 7, 0,
+                                          NULL, 0,
+                                          PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(freq_node);
+
+    // Test with existing matches
+    time_t existing_dates[] = {1640995200, 1641081600}; // Two matches in same week
+    time_t proposed_date = 1641168000; // Third match in same week
+
+    PreferenceLevel result = evaluate_frequency_node(freq_node, 1,
+                                                   existing_dates, 2,
+                                                   proposed_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN); // Exceeds max
+
+    // Test with proposed date in next week
+    proposed_date = 1641772800; // Next week
+    result = evaluate_frequency_node(freq_node, 1,
+                                   existing_dates, 2,
+                                   proposed_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED); // OK
+
+    // Test minimum days between
+    Node* min_days_node = create_frequency_node("Min Days", 0.0f, 0.0f,
+                                              FREQUENCY_MIN_DAYS_BETWEEN, 1,
+                                              0, 0, 3,
+                                              NULL, 0,
+                                              PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(min_days_node);
+
+    time_t close_date = 1641081600 + (2 * 24 * 60 * 60); // 2 days after last match
+    result = evaluate_frequency_node(min_days_node, 1,
+                                   existing_dates, 2,
+                                   close_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN); // Too close
+
+    time_t far_date = 1641081600 + (4 * 24 * 60 * 60); // 4 days after last match
+    result = evaluate_frequency_node(min_days_node, 1,
+                                   existing_dates, 2,
+                                   far_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE); // OK
+
+    // Clean up
+    delete_node(freq_node);
+    delete_node(min_days_node);
+}
+
+void test_constraint_node_creation(void) {
+    // Test creating ConstraintNode
+    Node* constraint_node = create_constraint_node("Generic Constraint", 0.0f, 0.0f,
+                                                 CONSTRAINT_TYPE_GENERIC, 1,
+                                                 "Test constraint description",
+                                                 NULL, 5, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(constraint_node);
+    CU_ASSERT_EQUAL(constraint_node->type, NODE_TYPE_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(constraint_node->title, "Generic Constraint");
+    CU_ASSERT_PTR_NOT_NULL(constraint_node->data);
+
+    ConstraintNodeData* data = (ConstraintNodeData*)constraint_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->constraint_type, CONSTRAINT_TYPE_GENERIC);
+    CU_ASSERT_EQUAL(data->target_id, 1);
+    CU_ASSERT_STRING_EQUAL(data->description, "Test constraint description");
+    CU_ASSERT_EQUAL(data->priority, 5);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(constraint_node);
+}
+
+void test_preference_node_creation(void) {
+    // Test creating PreferenceNode
+    Node* pref_node = create_preference_node("Soft Preference", 0.0f, 0.0f,
+                                          PREFERENCE_TYPE_SCORING, 1,
+                                          "Scoring preference for team",
+                                          2.5f, NULL, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(pref_node);
+    CU_ASSERT_EQUAL(pref_node->type, NODE_TYPE_PREFERENCE);
+    CU_ASSERT_STRING_EQUAL(pref_node->title, "Soft Preference");
+    CU_ASSERT_PTR_NOT_NULL(pref_node->data);
+
+    PreferenceNodeData* data = (PreferenceNodeData*)pref_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->pref_type, PREFERENCE_TYPE_SCORING);
+    CU_ASSERT_EQUAL(data->target_id, 1);
+    CU_ASSERT_STRING_EQUAL(data->description, "Scoring preference for team");
+    CU_ASSERT_EQUAL(data->weight, 2.5f);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(pref_node);
+}
+
+void test_preference_node_evaluation(void) {
+    // Create a PreferenceNode
+    Node* pref_node = create_preference_node("Test Preference", 0.0f, 0.0f,
+                                          PREFERENCE_TYPE_OPTIMIZATION, 1,
+                                          "Optimization goal",
+                                          3.7f, NULL, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(pref_node);
+
+    // Test evaluation
+    float result = evaluate_preference_node(pref_node);
+    CU_ASSERT_EQUAL(result, 3.7f); // Should return the weight
+
+    // Clean up
+    delete_node(pref_node);
+}
+
+void test_constraint_node_evaluation(void) {
+    // Create a ConstraintNode
+    Node* constraint_node = create_constraint_node("Test Constraint", 0.0f, 0.0f,
+                                                 CONSTRAINT_TYPE_TEAM, 1,
+                                                 "Team constraint",
+                                                 NULL, 3, PREFERENCE_REQUIRED);
+    CU_ASSERT_PTR_NOT_NULL(constraint_node);
+
+    // Test evaluation
+    PreferenceLevel result = evaluate_constraint_node(constraint_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_REQUIRED); // Should return the level
+
+    // Clean up
+    delete_node(constraint_node);
+}

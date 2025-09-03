@@ -170,7 +170,7 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 - [ ] **Conflict resolution**: Handle scheduling conflicts automatically
 
 #### [ ] Optimization Strategies
-- [ ] Implement preference scoring system
+- [x] Implement preference scoring system
 - [ ] Add simulated annealing for local optimization
 - [ ] Implement genetic algorithm as alternative approach
 - [ ] Create multi-objective optimization (minimize conflicts, maximize preferences)
