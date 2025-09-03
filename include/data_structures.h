@@ -117,6 +117,24 @@ typedef struct {
 } VenueConstraintNodeData;
 
 /**
+ * @brief Conditional operator types
+ */
+typedef enum {
+    CONDITION_IF,       /**< If condition is true */
+    CONDITION_IF_NOT    /**< If condition is false */
+} ConditionalOperator;
+
+/**
+ * @brief Data structure for ConditionalNode
+ */
+typedef struct {
+    ConditionalOperator operator;   /**< Type of conditional operation */
+    int condition_node_id;          /**< ID of node representing the condition */
+    int consequence_node_id;        /**< ID of node representing the consequence */
+    PreferenceLevel level;          /**< Preference level for this conditional */
+} ConditionalNodeData;
+
+/**
  * @brief Base node structure for rule definition system
  */
 typedef struct {

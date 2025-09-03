@@ -105,6 +105,10 @@ void delete_node(Node* node) {
                 free(venue_data->forbidden_venues);
                 break;
             }
+            case NODE_TYPE_CONDITION: {
+                // ConditionalNodeData has no dynamic memory
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -319,6 +323,78 @@ Node* create_team_node(const char* title, float x, float y,
 
     node->data = data;
     return node;
+}
+
+/**
+ * @brief Create a ConditionalNode for if-then logic
+ */
+Node* create_conditional_node(const char* title, float x, float y,
+                              ConditionalOperator operator,
+                              int condition_node_id, int consequence_node_id,
+                              PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_CONDITION, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate ConditionalNodeData
+    ConditionalNodeData* data = malloc(sizeof(ConditionalNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->operator = operator;
+    data->condition_node_id = condition_node_id;
+    data->consequence_node_id = consequence_node_id;
+    data->level = level;
+
+    node->data = data;
+    return node;
+}
+
+/**
+ * @brief Evaluate a ConditionalNode
+ */
+PreferenceLevel evaluate_conditional_node(Node* conditional_node) {
+    if (!conditional_node || conditional_node->type != NODE_TYPE_CONDITION) {
+        return -1; // Error
+    }
+
+    ConditionalNodeData* data = (ConditionalNodeData*)conditional_node->data;
+    if (!data) return -1;
+
+    // Find condition node
+    Node* condition_node = find_node_by_id(data->condition_node_id);
+    if (!condition_node) return -1;
+
+    // For now, simple evaluation: if condition node exists and is not forbidden, consider condition true
+    // This is a placeholder - in a real implementation, each node type would have its own evaluation logic
+    int condition_satisfied = 1; // Assume true for now
+
+    // Find consequence node
+    Node* consequence_node = find_node_by_id(data->consequence_node_id);
+    if (!consequence_node) return -1;
+
+    // Apply conditional logic
+    if (data->operator == CONDITION_IF) {
+        if (condition_satisfied) {
+            // Condition is true, so consequence should be satisfied
+            return data->level;
+        } else {
+            // Condition is false, consequence doesn't apply
+            return PREFERENCE_ACCEPTABLE;
+        }
+    } else if (data->operator == CONDITION_IF_NOT) {
+        if (!condition_satisfied) {
+            // Condition is false, so consequence should be satisfied
+            return data->level;
+        } else {
+            // Condition is true, consequence doesn't apply
+            return PREFERENCE_ACCEPTABLE;
+        }
+    }
+
+    return PREFERENCE_ACCEPTABLE;
 }
 
 /**

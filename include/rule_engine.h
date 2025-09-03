@@ -168,4 +168,29 @@ Node* create_venue_constraint_node(const char* title, float x, float y,
  */
 PreferenceLevel evaluate_venue_constraint(Node* venue_node, const char* venue_name, int is_home);
 
+/**
+ * @brief Create a ConditionalNode for if-then logic
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param operator Conditional operator (IF or IF_NOT)
+ * @param condition_node_id ID of the condition node
+ * @param consequence_node_id ID of the consequence node
+ * @param level Preference level for this conditional
+ * @return Node* Created ConditionalNode, NULL on failure
+ */
+Node* create_conditional_node(const char* title, float x, float y,
+                              ConditionalOperator operator,
+                              int condition_node_id, int consequence_node_id,
+                              PreferenceLevel level);
+
+/**
+ * @brief Evaluate a ConditionalNode
+ *
+ * @param conditional_node The ConditionalNode
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_conditional_node(Node* conditional_node);
+
 #endif /* RULE_ENGINE_H */

@@ -380,6 +380,70 @@ void test_venue_constraint_evaluation(void) {
     delete_node(forbidden_node);
 }
 
+void test_conditional_node_creation(void) {
+    // Create condition and consequence nodes first
+    Node* condition_node = create_node(NODE_TYPE_TEAM, "Condition", 0.0f, 0.0f);
+    Node* consequence_node = create_node(NODE_TYPE_VENUE_CONSTRAINT, "Consequence", 100.0f, 100.0f);
+    CU_ASSERT_PTR_NOT_NULL(condition_node);
+    CU_ASSERT_PTR_NOT_NULL(consequence_node);
+
+    // Test creating ConditionalNode
+    Node* conditional_node = create_conditional_node("If-Then Rule", 50.0f, 50.0f,
+                                                    CONDITION_IF,
+                                                    condition_node->id, consequence_node->id,
+                                                    PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(conditional_node);
+    CU_ASSERT_EQUAL(conditional_node->type, NODE_TYPE_CONDITION);
+    CU_ASSERT_STRING_EQUAL(conditional_node->title, "If-Then Rule");
+    CU_ASSERT_PTR_NOT_NULL(conditional_node->data);
+
+    ConditionalNodeData* data = (ConditionalNodeData*)conditional_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->operator, CONDITION_IF);
+    CU_ASSERT_EQUAL(data->condition_node_id, condition_node->id);
+    CU_ASSERT_EQUAL(data->consequence_node_id, consequence_node->id);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(conditional_node);
+    delete_node(condition_node);
+    delete_node(consequence_node);
+}
+
+void test_conditional_node_evaluation(void) {
+    // Create condition and consequence nodes
+    Node* condition_node = create_node(NODE_TYPE_TEAM, "Condition", 0.0f, 0.0f);
+    Node* consequence_node = create_node(NODE_TYPE_VENUE_CONSTRAINT, "Consequence", 100.0f, 100.0f);
+    CU_ASSERT_PTR_NOT_NULL(condition_node);
+    CU_ASSERT_PTR_NOT_NULL(consequence_node);
+
+    // Test IF conditional
+    Node* if_node = create_conditional_node("If Rule", 0.0f, 0.0f,
+                                           CONDITION_IF,
+                                           condition_node->id, consequence_node->id,
+                                           PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(if_node);
+
+    PreferenceLevel result = evaluate_conditional_node(if_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED); // Since condition is assumed true
+
+    // Test IF_NOT conditional
+    Node* if_not_node = create_conditional_node("If Not Rule", 0.0f, 0.0f,
+                                               CONDITION_IF_NOT,
+                                               condition_node->id, consequence_node->id,
+                                               PREFERENCE_AVOID);
+    CU_ASSERT_PTR_NOT_NULL(if_not_node);
+
+    result = evaluate_conditional_node(if_not_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE); // Since condition is assumed true, if_not doesn't apply
+
+    // Clean up
+    delete_node(if_node);
+    delete_node(if_not_node);
+    delete_node(condition_node);
+    delete_node(consequence_node);
+}
+
 void test_time_constraint_evaluation(void) {
     // Create a TimeConstraintNode
     int preferred_days[] = {1, 3}; // Monday, Wednesday
@@ -505,6 +569,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_venue_constraint_evaluation", test_venue_constraint_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_conditional_node_creation", test_conditional_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_conditional_node_evaluation", test_conditional_node_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }
