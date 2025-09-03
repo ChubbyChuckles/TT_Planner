@@ -136,7 +136,7 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 #### [x] Node Types Implementation
 
 - [x] **Team Selection Nodes**: Select specific teams or team groups
-- [ ] **Time Constraint Nodes**: Define available/preferred time slots
+- [x] **Time Constraint Nodes**: Define available/preferred time slots
 - [ ] **Venue Constraint Nodes**: Handle home/away preferences and conflicts
 - [ ] **Conditional Nodes**: Implement if-then logic ("if A plays home, then B cannot")
 - [ ] **Date Range Nodes**: Handle blackout periods and availability windows

@@ -45,7 +45,8 @@ typedef enum {
     NODE_TYPE_TEAM,         /**< Represents a team */
     NODE_TYPE_CONSTRAINT,   /**< Represents a constraint */
     NODE_TYPE_CONDITION,    /**< Represents a conditional rule */
-    NODE_TYPE_PREFERENCE    /**< Represents a preference */
+    NODE_TYPE_PREFERENCE,   /**< Represents a preference */
+    NODE_TYPE_TIME_CONSTRAINT /**< Represents time-based constraints */
 } NodeType;
 
 /**
@@ -77,6 +78,19 @@ typedef struct {
     int division_id;       /**< Division ID (for DIVISION) */
     int club_id;           /**< Club ID (for CLUB) */
 } TeamNodeData;
+
+/**
+ * @brief Data structure for TimeConstraintNode
+ */
+typedef struct {
+    int* preferred_days;       /**< Array of preferred days (0=Monday, 6=Sunday) */
+    int num_preferred_days;    /**< Number of preferred days */
+    TimeSlot* preferred_slots; /**< Array of preferred time slots */
+    int num_preferred_slots;   /**< Number of preferred time slots */
+    int* blackout_days;        /**< Array of blackout days */
+    int num_blackout_days;     /**< Number of blackout days */
+    PreferenceLevel level;     /**< Preference level for this constraint */
+} TimeConstraintNodeData;
 
 /**
  * @brief Base node structure for rule definition system

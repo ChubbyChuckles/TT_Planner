@@ -105,4 +105,36 @@ Node* create_team_node(const char* title, float x, float y,
  */
 int get_selected_teams(Node* team_node, int* selected_teams, int max_teams);
 
+/**
+ * @brief Create a TimeConstraintNode for defining time-based constraints
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param preferred_days Array of preferred days (0=Monday, 6=Sunday)
+ * @param num_preferred_days Number of preferred days
+ * @param preferred_slots Array of preferred time slots
+ * @param num_preferred_slots Number of preferred time slots
+ * @param blackout_days Array of blackout days
+ * @param num_blackout_days Number of blackout days
+ * @param level Preference level for this constraint
+ * @return Node* Created TimeConstraintNode, NULL on failure
+ */
+Node* create_time_constraint_node(const char* title, float x, float y,
+                                  int* preferred_days, int num_preferred_days,
+                                  TimeSlot* preferred_slots, int num_preferred_slots,
+                                  int* blackout_days, int num_blackout_days,
+                                  PreferenceLevel level);
+
+/**
+ * @brief Evaluate if a time slot satisfies a TimeConstraintNode
+ *
+ * @param time_node The TimeConstraintNode
+ * @param day_of_week Day of week (0=Monday, 6=Sunday)
+ * @param start_time Start time in minutes since midnight
+ * @param end_time End time in minutes since midnight
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_time_constraint(Node* time_node, int day_of_week, int start_time, int end_time);
+
 #endif /* RULE_ENGINE_H */

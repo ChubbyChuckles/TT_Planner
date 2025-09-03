@@ -255,6 +255,83 @@ void test_team_selection(void) {
     delete_node(club_node);
 }
 
+void test_time_constraint_node_creation(void) {
+    // Test creating TimeConstraintNode
+    int preferred_days[] = {1, 3, 5}; // Monday, Wednesday, Friday
+    TimeSlot preferred_slots[] = {
+        {1, 540, 1020}, // Monday 9:00-17:00
+        {3, 600, 1080}  // Wednesday 10:00-18:00
+    };
+    int blackout_days[] = {0, 6}; // Sunday, Saturday
+
+    Node* time_node = create_time_constraint_node("Time Constraints", 0.0f, 0.0f,
+                                                preferred_days, 3,
+                                                preferred_slots, 2,
+                                                blackout_days, 2,
+                                                PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(time_node);
+    CU_ASSERT_EQUAL(time_node->type, NODE_TYPE_TIME_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(time_node->title, "Time Constraints");
+    CU_ASSERT_PTR_NOT_NULL(time_node->data);
+
+    TimeConstraintNodeData* data = (TimeConstraintNodeData*)time_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+    CU_ASSERT_EQUAL(data->num_preferred_days, 3);
+    CU_ASSERT_EQUAL(data->preferred_days[0], 1);
+    CU_ASSERT_EQUAL(data->preferred_days[1], 3);
+    CU_ASSERT_EQUAL(data->preferred_days[2], 5);
+    CU_ASSERT_EQUAL(data->num_preferred_slots, 2);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].day_of_week, 1);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].start_time, 540);
+    CU_ASSERT_EQUAL(data->preferred_slots[0].end_time, 1020);
+    CU_ASSERT_EQUAL(data->num_blackout_days, 2);
+    CU_ASSERT_EQUAL(data->blackout_days[0], 0);
+    CU_ASSERT_EQUAL(data->blackout_days[1], 6);
+
+    // Clean up
+    delete_node(time_node);
+}
+
+void test_time_constraint_evaluation(void) {
+    // Create a TimeConstraintNode
+    int preferred_days[] = {1, 3}; // Monday, Wednesday
+    TimeSlot preferred_slots[] = {
+        {1, 540, 1020} // Monday 9:00-17:00
+    };
+    int blackout_days[] = {0}; // Sunday
+
+    Node* time_node = create_time_constraint_node("Test Time", 0.0f, 0.0f,
+                                                preferred_days, 2,
+                                                preferred_slots, 1,
+                                                blackout_days, 1,
+                                                PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(time_node);
+
+    // Test blackout day
+    PreferenceLevel result = evaluate_time_constraint(time_node, 0, 540, 1020); // Sunday
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test preferred day and time
+    result = evaluate_time_constraint(time_node, 1, 540, 1020); // Monday 9:00-17:00
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test preferred day but different time
+    result = evaluate_time_constraint(time_node, 1, 1080, 1140); // Monday 18:00-19:00
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Test non-preferred day
+    result = evaluate_time_constraint(time_node, 2, 540, 1020); // Tuesday
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Test preferred day but overlapping time
+    result = evaluate_time_constraint(time_node, 1, 480, 600); // Monday 8:00-10:00 (overlaps)
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Clean up
+    delete_node(time_node);
+}
+
 
 /* Main test runner */
 int main(int argc, char* argv[]) {
@@ -321,6 +398,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_team_selection", test_team_selection))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_time_constraint_node_creation", test_time_constraint_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_time_constraint_evaluation", test_time_constraint_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

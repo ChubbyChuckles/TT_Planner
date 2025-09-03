@@ -78,9 +78,30 @@ void delete_node(Node* node) {
     }
     free(node->outputs);
 
-    // Free title and data
+    // Free type-specific data
+    if (node->data) {
+        switch (node->type) {
+            case NODE_TYPE_TEAM: {
+                TeamNodeData* team_data = (TeamNodeData*)node->data;
+                free(team_data->team_ids);
+                break;
+            }
+            case NODE_TYPE_TIME_CONSTRAINT: {
+                TimeConstraintNodeData* time_data = (TimeConstraintNodeData*)node->data;
+                free(time_data->preferred_days);
+                free(time_data->preferred_slots);
+                free(time_data->blackout_days);
+                break;
+            }
+            // Add other types as needed
+            default:
+                break;
+        }
+        free(node->data);
+    }
+
+    // Free title
     free(node->title);
-    free(node->data);
     free(node);
 }
 
@@ -289,6 +310,57 @@ Node* create_team_node(const char* title, float x, float y,
 }
 
 /**
+ * @brief Evaluate if a time slot satisfies a TimeConstraintNode
+ */
+PreferenceLevel evaluate_time_constraint(Node* time_node, int day_of_week, int start_time, int end_time) {
+    if (!time_node || time_node->type != NODE_TYPE_TIME_CONSTRAINT) {
+        return -1; // Error
+    }
+
+    TimeConstraintNodeData* data = (TimeConstraintNodeData*)time_node->data;
+    if (!data) return -1;
+
+    // Check blackout days first
+    for (int i = 0; i < data->num_blackout_days; i++) {
+        if (data->blackout_days[i] == day_of_week) {
+            return PREFERENCE_FORBIDDEN;
+        }
+    }
+
+    // Check if day is preferred
+    int day_preferred = 0;
+    for (int i = 0; i < data->num_preferred_days; i++) {
+        if (data->preferred_days[i] == day_of_week) {
+            day_preferred = 1;
+            break;
+        }
+    }
+
+    // Check if time slot is preferred
+    int time_preferred = 0;
+    for (int i = 0; i < data->num_preferred_slots; i++) {
+        TimeSlot slot = data->preferred_slots[i];
+        if (slot.day_of_week == day_of_week &&
+            start_time >= slot.start_time && end_time <= slot.end_time) {
+            time_preferred = 1;
+            break;
+        }
+    }
+
+    // Determine satisfaction level
+    if (day_preferred && time_preferred) {
+        return PREFERENCE_PREFERRED;
+    } else if (day_preferred || time_preferred) {
+        return PREFERENCE_ACCEPTABLE;
+    } else if (data->num_preferred_days == 0 && data->num_preferred_slots == 0) {
+        // No preferences specified, so acceptable
+        return PREFERENCE_ACCEPTABLE;
+    } else {
+        return PREFERENCE_AVOID;
+    }
+}
+
+/**
  * @brief Get teams selected by a TeamNode
  */
 int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
@@ -363,4 +435,77 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a TimeConstraintNode for defining time-based constraints
+ */
+Node* create_time_constraint_node(const char* title, float x, float y,
+                                  int* preferred_days, int num_preferred_days,
+                                  TimeSlot* preferred_slots, int num_preferred_slots,
+                                  int* blackout_days, int num_blackout_days,
+                                  PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_TIME_CONSTRAINT, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate TimeConstraintNodeData
+    TimeConstraintNodeData* data = malloc(sizeof(TimeConstraintNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->level = level;
+
+    // Copy preferred days
+    if (preferred_days && num_preferred_days > 0) {
+        data->preferred_days = malloc(num_preferred_days * sizeof(int));
+        if (!data->preferred_days) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        memcpy(data->preferred_days, preferred_days, num_preferred_days * sizeof(int));
+        data->num_preferred_days = num_preferred_days;
+    } else {
+        data->preferred_days = NULL;
+        data->num_preferred_days = 0;
+    }
+
+    // Copy preferred slots
+    if (preferred_slots && num_preferred_slots > 0) {
+        data->preferred_slots = malloc(num_preferred_slots * sizeof(TimeSlot));
+        if (!data->preferred_slots) {
+            free(data->preferred_days);
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        memcpy(data->preferred_slots, preferred_slots, num_preferred_slots * sizeof(TimeSlot));
+        data->num_preferred_slots = num_preferred_slots;
+    } else {
+        data->preferred_slots = NULL;
+        data->num_preferred_slots = 0;
+    }
+
+    // Copy blackout days
+    if (blackout_days && num_blackout_days > 0) {
+        data->blackout_days = malloc(num_blackout_days * sizeof(int));
+        if (!data->blackout_days) {
+            free(data->preferred_days);
+            free(data->preferred_slots);
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        memcpy(data->blackout_days, blackout_days, num_blackout_days * sizeof(int));
+        data->num_blackout_days = num_blackout_days;
+    } else {
+        data->blackout_days = NULL;
+        data->num_blackout_days = 0;
+    }
+
+    node->data = data;
+    return node;
 }
