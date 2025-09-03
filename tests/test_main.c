@@ -293,6 +293,93 @@ void test_time_constraint_node_creation(void) {
     delete_node(time_node);
 }
 
+void test_venue_constraint_node_creation(void) {
+    // Test creating VenueConstraintNode
+    char* preferred_venues[] = {"Venue A", "Venue B"};
+    char* forbidden_venues[] = {"Venue C"};
+
+    Node* venue_node = create_venue_constraint_node("Venue Constraints", 0.0f, 0.0f,
+                                                   1, VENUE_SPECIFIC,
+                                                   preferred_venues, 2,
+                                                   forbidden_venues, 1,
+                                                   PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(venue_node);
+    CU_ASSERT_EQUAL(venue_node->type, NODE_TYPE_VENUE_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(venue_node->title, "Venue Constraints");
+    CU_ASSERT_PTR_NOT_NULL(venue_node->data);
+
+    VenueConstraintNodeData* data = (VenueConstraintNodeData*)venue_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->team_id, 1);
+    CU_ASSERT_EQUAL(data->pref_type, VENUE_SPECIFIC);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+    CU_ASSERT_EQUAL(data->num_preferred_venues, 2);
+    CU_ASSERT_STRING_EQUAL(data->preferred_venues[0], "Venue A");
+    CU_ASSERT_STRING_EQUAL(data->preferred_venues[1], "Venue B");
+    CU_ASSERT_EQUAL(data->num_forbidden_venues, 1);
+    CU_ASSERT_STRING_EQUAL(data->forbidden_venues[0], "Venue C");
+
+    // Clean up
+    delete_node(venue_node);
+}
+
+void test_venue_constraint_evaluation(void) {
+    // Create a VenueConstraintNode with home preference
+    Node* home_node = create_venue_constraint_node("Home Preference", 0.0f, 0.0f,
+                                                  1, VENUE_HOME,
+                                                  NULL, 0,
+                                                  NULL, 0,
+                                                  PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(home_node);
+
+    // Test home game
+    PreferenceLevel result = evaluate_venue_constraint(home_node, "Venue A", 1); // is_home = 1
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test away game
+    result = evaluate_venue_constraint(home_node, "Venue B", 0); // is_home = 0
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Create a VenueConstraintNode with specific venue preference
+    char* preferred_venues[] = {"Venue A", "Venue B"};
+    Node* specific_node = create_venue_constraint_node("Specific Venue", 0.0f, 0.0f,
+                                                      1, VENUE_SPECIFIC,
+                                                      preferred_venues, 2,
+                                                      NULL, 0,
+                                                      PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(specific_node);
+
+    // Test preferred venue
+    result = evaluate_venue_constraint(specific_node, "Venue A", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED);
+
+    // Test non-preferred venue
+    result = evaluate_venue_constraint(specific_node, "Venue C", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_AVOID);
+
+    // Create a VenueConstraintNode with forbidden venue
+    char* forbidden_venues[] = {"Venue C"};
+    Node* forbidden_node = create_venue_constraint_node("Forbidden Venue", 0.0f, 0.0f,
+                                                       1, VENUE_NEUTRAL,
+                                                       NULL, 0,
+                                                       forbidden_venues, 1,
+                                                       PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(forbidden_node);
+
+    // Test forbidden venue
+    result = evaluate_venue_constraint(forbidden_node, "Venue C", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN);
+
+    // Test allowed venue
+    result = evaluate_venue_constraint(forbidden_node, "Venue A", 0);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE);
+
+    // Clean up
+    delete_node(home_node);
+    delete_node(specific_node);
+    delete_node(forbidden_node);
+}
+
 void test_time_constraint_evaluation(void) {
     // Create a TimeConstraintNode
     int preferred_days[] = {1, 3}; // Monday, Wednesday
@@ -408,6 +495,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_time_constraint_evaluation", test_time_constraint_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_venue_constraint_node_creation", test_venue_constraint_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_venue_constraint_evaluation", test_venue_constraint_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

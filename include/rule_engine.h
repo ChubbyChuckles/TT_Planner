@@ -137,4 +137,35 @@ Node* create_time_constraint_node(const char* title, float x, float y,
  */
 PreferenceLevel evaluate_time_constraint(Node* time_node, int day_of_week, int start_time, int end_time);
 
+/**
+ * @brief Create a VenueConstraintNode for defining venue-based constraints
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param team_id Team this constraint applies to
+ * @param pref_type Type of venue preference
+ * @param preferred_venues Array of preferred venue names
+ * @param num_preferred_venues Number of preferred venues
+ * @param forbidden_venues Array of forbidden venue names
+ * @param num_forbidden_venues Number of forbidden venues
+ * @param level Preference level for this constraint
+ * @return Node* Created VenueConstraintNode, NULL on failure
+ */
+Node* create_venue_constraint_node(const char* title, float x, float y,
+                                   int team_id, VenuePreferenceType pref_type,
+                                   char** preferred_venues, int num_preferred_venues,
+                                   char** forbidden_venues, int num_forbidden_venues,
+                                   PreferenceLevel level);
+
+/**
+ * @brief Evaluate if a venue assignment satisfies a VenueConstraintNode
+ *
+ * @param venue_node The VenueConstraintNode
+ * @param venue_name Name of the proposed venue
+ * @param is_home Whether this is a home game for the team
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_venue_constraint(Node* venue_node, const char* venue_name, int is_home);
+
 #endif /* RULE_ENGINE_H */

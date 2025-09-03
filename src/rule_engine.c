@@ -93,6 +93,18 @@ void delete_node(Node* node) {
                 free(time_data->blackout_days);
                 break;
             }
+            case NODE_TYPE_VENUE_CONSTRAINT: {
+                VenueConstraintNodeData* venue_data = (VenueConstraintNodeData*)node->data;
+                for (int i = 0; i < venue_data->num_preferred_venues; i++) {
+                    free(venue_data->preferred_venues[i]);
+                }
+                free(venue_data->preferred_venues);
+                for (int i = 0; i < venue_data->num_forbidden_venues; i++) {
+                    free(venue_data->forbidden_venues[i]);
+                }
+                free(venue_data->forbidden_venues);
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -310,6 +322,57 @@ Node* create_team_node(const char* title, float x, float y,
 }
 
 /**
+ * @brief Evaluate if a venue assignment satisfies a VenueConstraintNode
+ */
+PreferenceLevel evaluate_venue_constraint(Node* venue_node, const char* venue_name, int is_home) {
+    if (!venue_node || venue_node->type != NODE_TYPE_VENUE_CONSTRAINT || !venue_name) {
+        return -1; // Error
+    }
+
+    VenueConstraintNodeData* data = (VenueConstraintNodeData*)venue_node->data;
+    if (!data) return -1;
+
+    // Check forbidden venues first
+    for (int i = 0; i < data->num_forbidden_venues; i++) {
+        if (strcmp(data->forbidden_venues[i], venue_name) == 0) {
+            return PREFERENCE_FORBIDDEN;
+        }
+    }
+
+    // Check preference type
+    switch (data->pref_type) {
+        case VENUE_HOME:
+            if (is_home) {
+                return PREFERENCE_PREFERRED;
+            } else {
+                return PREFERENCE_AVOID;
+            }
+
+        case VENUE_AWAY:
+            if (!is_home) {
+                return PREFERENCE_PREFERRED;
+            } else {
+                return PREFERENCE_AVOID;
+            }
+
+        case VENUE_NEUTRAL:
+            return PREFERENCE_ACCEPTABLE;
+
+        case VENUE_SPECIFIC:
+            // Check if venue is in preferred list
+            for (int i = 0; i < data->num_preferred_venues; i++) {
+                if (strcmp(data->preferred_venues[i], venue_name) == 0) {
+                    return PREFERENCE_PREFERRED;
+                }
+            }
+            return PREFERENCE_AVOID;
+
+        default:
+            return PREFERENCE_ACCEPTABLE;
+    }
+}
+
+/**
  * @brief Evaluate if a time slot satisfies a TimeConstraintNode
  */
 PreferenceLevel evaluate_time_constraint(Node* time_node, int day_of_week, int start_time, int end_time) {
@@ -435,6 +498,99 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a VenueConstraintNode for defining venue-based constraints
+ */
+Node* create_venue_constraint_node(const char* title, float x, float y,
+                                   int team_id, VenuePreferenceType pref_type,
+                                   char** preferred_venues, int num_preferred_venues,
+                                   char** forbidden_venues, int num_forbidden_venues,
+                                   PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_VENUE_CONSTRAINT, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate VenueConstraintNodeData
+    VenueConstraintNodeData* data = malloc(sizeof(VenueConstraintNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->team_id = team_id;
+    data->pref_type = pref_type;
+    data->level = level;
+
+    // Copy preferred venues
+    if (preferred_venues && num_preferred_venues > 0) {
+        data->preferred_venues = malloc(num_preferred_venues * sizeof(char*));
+        if (!data->preferred_venues) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        for (int i = 0; i < num_preferred_venues; i++) {
+            data->preferred_venues[i] = malloc(strlen(preferred_venues[i]) + 1);
+            if (!data->preferred_venues[i]) {
+                // Free previously allocated
+                for (int j = 0; j < i; j++) {
+                    free(data->preferred_venues[j]);
+                }
+                free(data->preferred_venues);
+                free(data);
+                delete_node(node);
+                return NULL;
+            }
+            strcpy(data->preferred_venues[i], preferred_venues[i]);
+        }
+        data->num_preferred_venues = num_preferred_venues;
+    } else {
+        data->preferred_venues = NULL;
+        data->num_preferred_venues = 0;
+    }
+
+    // Copy forbidden venues
+    if (forbidden_venues && num_forbidden_venues > 0) {
+        data->forbidden_venues = malloc(num_forbidden_venues * sizeof(char*));
+        if (!data->forbidden_venues) {
+            // Free preferred venues
+            for (int i = 0; i < data->num_preferred_venues; i++) {
+                free(data->preferred_venues[i]);
+            }
+            free(data->preferred_venues);
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        for (int i = 0; i < num_forbidden_venues; i++) {
+            data->forbidden_venues[i] = malloc(strlen(forbidden_venues[i]) + 1);
+            if (!data->forbidden_venues[i]) {
+                // Free previously allocated
+                for (int j = 0; j < i; j++) {
+                    free(data->forbidden_venues[j]);
+                }
+                free(data->forbidden_venues);
+                // Free preferred venues
+                for (int j = 0; j < data->num_preferred_venues; j++) {
+                    free(data->preferred_venues[j]);
+                }
+                free(data->preferred_venues);
+                free(data);
+                delete_node(node);
+                return NULL;
+            }
+            strcpy(data->forbidden_venues[i], forbidden_venues[i]);
+        }
+        data->num_forbidden_venues = num_forbidden_venues;
+    } else {
+        data->forbidden_venues = NULL;
+        data->num_forbidden_venues = 0;
+    }
+
+    node->data = data;
+    return node;
 }
 
 /**

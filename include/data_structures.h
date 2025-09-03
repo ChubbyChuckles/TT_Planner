@@ -46,7 +46,8 @@ typedef enum {
     NODE_TYPE_CONSTRAINT,   /**< Represents a constraint */
     NODE_TYPE_CONDITION,    /**< Represents a conditional rule */
     NODE_TYPE_PREFERENCE,   /**< Represents a preference */
-    NODE_TYPE_TIME_CONSTRAINT /**< Represents time-based constraints */
+    NODE_TYPE_TIME_CONSTRAINT, /**< Represents time-based constraints */
+    NODE_TYPE_VENUE_CONSTRAINT  /**< Represents venue-based constraints */
 } NodeType;
 
 /**
@@ -91,6 +92,29 @@ typedef struct {
     int num_blackout_days;     /**< Number of blackout days */
     PreferenceLevel level;     /**< Preference level for this constraint */
 } TimeConstraintNodeData;
+
+/**
+ * @brief Venue preference types
+ */
+typedef enum {
+    VENUE_HOME,      /**< Prefer home venue */
+    VENUE_AWAY,      /**< Prefer away venue */
+    VENUE_NEUTRAL,   /**< No preference */
+    VENUE_SPECIFIC   /**< Specific venue preference */
+} VenuePreferenceType;
+
+/**
+ * @brief Data structure for VenueConstraintNode
+ */
+typedef struct {
+    int team_id;                    /**< Team this constraint applies to */
+    VenuePreferenceType pref_type;  /**< Type of venue preference */
+    char** preferred_venues;        /**< Array of preferred venue names */
+    int num_preferred_venues;       /**< Number of preferred venues */
+    char** forbidden_venues;        /**< Array of forbidden venue names */
+    int num_forbidden_venues;       /**< Number of forbidden venues */
+    PreferenceLevel level;          /**< Preference level for this constraint */
+} VenueConstraintNodeData;
 
 /**
  * @brief Base node structure for rule definition system
