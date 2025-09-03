@@ -48,7 +48,8 @@ typedef enum {
     NODE_TYPE_PREFERENCE,   /**< Represents a preference */
     NODE_TYPE_TIME_CONSTRAINT, /**< Represents time-based constraints */
     NODE_TYPE_VENUE_CONSTRAINT,  /**< Represents venue-based constraints */
-    NODE_TYPE_DATE_RANGE    /**< Represents date range constraints */
+    NODE_TYPE_DATE_RANGE,   /**< Represents date range constraints */
+    NODE_TYPE_FREQUENCY     /**< Represents frequency constraints */
 } NodeType;
 
 /**
@@ -155,6 +156,29 @@ typedef struct {
     int recurring_interval;         /**< Recurring interval in days (0 = one-time) */
     PreferenceLevel level;          /**< Preference level for this constraint */
 } DateRangeNodeData;
+
+/**
+ * @brief Frequency constraint types
+ */
+typedef enum {
+    FREQUENCY_MAX_PER_PERIOD,   /**< Maximum matches per time period */
+    FREQUENCY_MIN_DAYS_BETWEEN, /**< Minimum days between matches */
+    FREQUENCY_DISTRIBUTION      /**< Preferred match distribution pattern */
+} FrequencyType;
+
+/**
+ * @brief Data structure for FrequencyNode
+ */
+typedef struct {
+    FrequencyType freq_type;        /**< Type of frequency constraint */
+    int team_id;                    /**< Team this constraint applies to (0 = all teams) */
+    int max_matches;                /**< Maximum matches per period */
+    int period_days;                /**< Period length in days */
+    int min_days_between;           /**< Minimum days between matches */
+    int* preferred_distribution;    /**< Array of preferred match counts per period */
+    int num_distribution_periods;   /**< Number of distribution periods */
+    PreferenceLevel level;          /**< Preference level for this constraint */
+} FrequencyNodeData;
 
 /**
  * @brief Base node structure for rule definition system

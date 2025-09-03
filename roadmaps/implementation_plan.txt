@@ -140,7 +140,7 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 - [x] **Venue Constraint Nodes**: Handle home/away preferences and conflicts
 - [x] **Conditional Nodes**: Implement if-then logic ("if A plays home, then B cannot")
 - [x] **Date Range Nodes**: Handle blackout periods and availability windows
-- [ ] **Frequency Nodes**: Control match frequency and distribution
+- [x] **Frequency Nodes**: Control match frequency and distribution
 
 #### [ ] GUI Integration
 - [ ] Implement draggable node interface using ImGui/ImNodes

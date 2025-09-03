@@ -220,4 +220,40 @@ Node* create_date_range_node(const char* title, float x, float y,
  */
 PreferenceLevel evaluate_date_range_node(Node* date_node, time_t date);
 
+/**
+ * @brief Create a FrequencyNode for defining frequency constraints
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param freq_type Type of frequency constraint
+ * @param team_id Team this constraint applies to (0 = all teams)
+ * @param max_matches Maximum matches per period
+ * @param period_days Period length in days
+ * @param min_days_between Minimum days between matches
+ * @param preferred_distribution Array of preferred match counts per period
+ * @param num_distribution_periods Number of distribution periods
+ * @param level Preference level for this constraint
+ * @return Node* Created FrequencyNode, NULL on failure
+ */
+Node* create_frequency_node(const char* title, float x, float y,
+                           FrequencyType freq_type, int team_id,
+                           int max_matches, int period_days, int min_days_between,
+                           int* preferred_distribution, int num_distribution_periods,
+                           PreferenceLevel level);
+
+/**
+ * @brief Evaluate if a match schedule satisfies a FrequencyNode
+ *
+ * @param freq_node The FrequencyNode
+ * @param team_id Team ID to check
+ * @param match_dates Array of existing match dates for the team
+ * @param num_matches Number of existing matches
+ * @param proposed_date Proposed date for new match
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_frequency_node(Node* freq_node, int team_id,
+                                       time_t* match_dates, int num_matches,
+                                       time_t proposed_date);
+
 #endif /* RULE_ENGINE_H */

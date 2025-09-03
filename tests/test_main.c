@@ -509,6 +509,86 @@ void test_date_range_node_evaluation(void) {
     delete_node(preferred_node);
 }
 
+void test_frequency_node_creation(void) {
+    // Test creating FrequencyNode
+    int distribution[] = {2, 3, 2, 3};
+
+    Node* freq_node = create_frequency_node("Frequency Limit", 0.0f, 0.0f,
+                                           FREQUENCY_MAX_PER_PERIOD, 1,
+                                           3, 7, 2,
+                                           distribution, 4,
+                                           PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(freq_node);
+    CU_ASSERT_EQUAL(freq_node->type, NODE_TYPE_FREQUENCY);
+    CU_ASSERT_STRING_EQUAL(freq_node->title, "Frequency Limit");
+    CU_ASSERT_PTR_NOT_NULL(freq_node->data);
+
+    FrequencyNodeData* data = (FrequencyNodeData*)freq_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->freq_type, FREQUENCY_MAX_PER_PERIOD);
+    CU_ASSERT_EQUAL(data->team_id, 1);
+    CU_ASSERT_EQUAL(data->max_matches, 3);
+    CU_ASSERT_EQUAL(data->period_days, 7);
+    CU_ASSERT_EQUAL(data->min_days_between, 2);
+    CU_ASSERT_EQUAL(data->num_distribution_periods, 4);
+    CU_ASSERT_EQUAL(data->preferred_distribution[0], 2);
+    CU_ASSERT_EQUAL(data->preferred_distribution[1], 3);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(freq_node);
+}
+
+void test_frequency_node_evaluation(void) {
+    // Create a frequency node with max 2 matches per 7 days
+    Node* freq_node = create_frequency_node("Max per Week", 0.0f, 0.0f,
+                                           FREQUENCY_MAX_PER_PERIOD, 1,
+                                           2, 7, 0,
+                                           NULL, 0,
+                                           PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(freq_node);
+
+    // Test with existing matches
+    time_t existing_dates[] = {1640995200, 1641081600}; // Two matches in same week
+    time_t proposed_date = 1641168000; // Third match in same week
+
+    PreferenceLevel result = evaluate_frequency_node(freq_node, 1,
+                                                    existing_dates, 2,
+                                                    proposed_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN); // Exceeds max
+
+    // Test with proposed date in next week
+    proposed_date = 1641772800; // Next week
+    result = evaluate_frequency_node(freq_node, 1,
+                                    existing_dates, 2,
+                                    proposed_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_PREFERRED); // OK
+
+    // Test minimum days between
+    Node* min_days_node = create_frequency_node("Min Days", 0.0f, 0.0f,
+                                               FREQUENCY_MIN_DAYS_BETWEEN, 1,
+                                               0, 0, 3,
+                                               NULL, 0,
+                                               PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(min_days_node);
+
+    time_t close_date = 1641081600 + (2 * 24 * 60 * 60); // 2 days after last match
+    result = evaluate_frequency_node(min_days_node, 1,
+                                    existing_dates, 2,
+                                    close_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_FORBIDDEN); // Too close
+
+    time_t far_date = 1641081600 + (4 * 24 * 60 * 60); // 4 days after last match
+    result = evaluate_frequency_node(min_days_node, 1,
+                                    existing_dates, 2,
+                                    far_date);
+    CU_ASSERT_EQUAL(result, PREFERENCE_ACCEPTABLE); // OK
+
+    // Clean up
+    delete_node(freq_node);
+    delete_node(min_days_node);
+}
+
 void test_time_constraint_evaluation(void) {
     // Create a TimeConstraintNode
     int preferred_days[] = {1, 3}; // Monday, Wednesday
@@ -654,6 +734,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_date_range_node_evaluation", test_date_range_node_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_frequency_node_creation", test_frequency_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_frequency_node_evaluation", test_frequency_node_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

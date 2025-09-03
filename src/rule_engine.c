@@ -113,6 +113,11 @@ void delete_node(Node* node) {
                 // DateRangeNodeData has no dynamic memory
                 break;
             }
+            case NODE_TYPE_FREQUENCY: {
+                FrequencyNodeData* freq_data = (FrequencyNodeData*)node->data;
+                free(freq_data->preferred_distribution);
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -354,6 +359,68 @@ Node* create_conditional_node(const char* title, float x, float y,
 
     node->data = data;
     return node;
+}
+
+/**
+ * @brief Evaluate if a match schedule satisfies a FrequencyNode
+ */
+PreferenceLevel evaluate_frequency_node(Node* freq_node, int team_id,
+                                       time_t* match_dates, int num_matches,
+                                       time_t proposed_date) {
+    if (!freq_node || freq_node->type != NODE_TYPE_FREQUENCY) {
+        return -1; // Error
+    }
+
+    FrequencyNodeData* data = (FrequencyNodeData*)freq_node->data;
+    if (!data) return -1;
+
+    // Check if constraint applies to this team
+    if (data->team_id != 0 && data->team_id != team_id) {
+        return PREFERENCE_ACCEPTABLE; // Constraint doesn't apply
+    }
+
+    switch (data->freq_type) {
+        case FREQUENCY_MAX_PER_PERIOD: {
+            // Count matches in the current period
+            int matches_in_period = 0;
+            time_t period_start = proposed_date - (data->period_days * 24 * 60 * 60);
+
+            for (int i = 0; i < num_matches; i++) {
+                if (match_dates[i] >= period_start && match_dates[i] <= proposed_date) {
+                    matches_in_period++;
+                }
+            }
+
+            if (matches_in_period >= data->max_matches) {
+                return PREFERENCE_FORBIDDEN;
+            } else if (matches_in_period + 1 == data->max_matches) {
+                return PREFERENCE_AVOID;
+            } else {
+                return PREFERENCE_PREFERRED;
+            }
+        }
+
+        case FREQUENCY_MIN_DAYS_BETWEEN: {
+            // Check minimum days between matches
+            for (int i = 0; i < num_matches; i++) {
+                time_t diff = proposed_date - match_dates[i];
+                int days_diff = abs((int)(diff / (24 * 60 * 60)));
+                if (days_diff < data->min_days_between) {
+                    return PREFERENCE_FORBIDDEN;
+                }
+            }
+            return PREFERENCE_ACCEPTABLE;
+        }
+
+        case FREQUENCY_DISTRIBUTION: {
+            // For distribution, we'd need more complex logic
+            // For now, return acceptable
+            return PREFERENCE_ACCEPTABLE;
+        }
+
+        default:
+            return PREFERENCE_ACCEPTABLE;
+    }
 }
 
 /**
@@ -616,6 +683,51 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a FrequencyNode for defining frequency constraints
+ */
+Node* create_frequency_node(const char* title, float x, float y,
+                           FrequencyType freq_type, int team_id,
+                           int max_matches, int period_days, int min_days_between,
+                           int* preferred_distribution, int num_distribution_periods,
+                           PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_FREQUENCY, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate FrequencyNodeData
+    FrequencyNodeData* data = malloc(sizeof(FrequencyNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->freq_type = freq_type;
+    data->team_id = team_id;
+    data->max_matches = max_matches;
+    data->period_days = period_days;
+    data->min_days_between = min_days_between;
+    data->level = level;
+
+    // Copy preferred distribution
+    if (preferred_distribution && num_distribution_periods > 0) {
+        data->preferred_distribution = malloc(num_distribution_periods * sizeof(int));
+        if (!data->preferred_distribution) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        memcpy(data->preferred_distribution, preferred_distribution, num_distribution_periods * sizeof(int));
+        data->num_distribution_periods = num_distribution_periods;
+    } else {
+        data->preferred_distribution = NULL;
+        data->num_distribution_periods = 0;
+    }
+
+    node->data = data;
+    return node;
 }
 
 /**
