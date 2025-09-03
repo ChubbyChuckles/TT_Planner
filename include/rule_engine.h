@@ -310,4 +310,34 @@ Node* create_preference_node(const char* title, float x, float y,
  */
 float evaluate_preference_node(Node* preference_node);
 
+/**
+ * @brief Translate rule nodes to CSP problem
+ *
+ * @return RuleTranslationResult* Translation result, NULL on failure
+ */
+RuleTranslationResult* translate_rules_to_csp(void);
+
+/**
+ * @brief Free a rule translation result
+ *
+ * @param result Result to free
+ */
+void free_translation_result(RuleTranslationResult* result);
+
+/**
+ * @brief Analyze dependencies between rules
+ *
+ * @param result Translation result with dependency information
+ * @return int 0 on success, -1 on failure
+ */
+int analyze_rule_dependencies(RuleTranslationResult* result);
+
+/**
+ * @brief Resolve conflicts between rules based on priority
+ *
+ * @param result Translation result to resolve conflicts in
+ * @return int 0 on success, -1 on failure
+ */
+int resolve_rule_conflicts(RuleTranslationResult* result);
+
 #endif /* RULE_ENGINE_H */

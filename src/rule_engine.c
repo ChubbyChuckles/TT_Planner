@@ -391,6 +391,149 @@ float evaluate_preference_node(Node* preference_node) {
 }
 
 /**
+ * @brief Translate rule nodes to CSP problem
+ */
+RuleTranslationResult* translate_rules_to_csp(void) {
+    AppData* app_data = get_app_data();
+    if (!app_data) return NULL;
+
+    // Allocate result
+    RuleTranslationResult* result = malloc(sizeof(RuleTranslationResult));
+    if (!result) return NULL;
+
+    result->csp = NULL;
+    result->node_mapping = NULL;
+    result->num_mappings = 0;
+    result->error_message = NULL;
+
+    // For now, create a basic CSP structure
+    // In a full implementation, this would analyze all nodes and create appropriate variables and constraints
+
+    result->csp = malloc(sizeof(CSPProblem));
+    if (!result->csp) {
+        free(result);
+        return NULL;
+    }
+
+    // Initialize with placeholder values
+    result->csp->variables = NULL;
+    result->csp->num_variables = 0;
+    result->csp->constraints = NULL;
+    result->csp->num_constraints = 0;
+    result->csp->adjacency_matrix = NULL;
+
+    // Create node mapping (simple identity mapping for now)
+    result->node_mapping = malloc(app_data->num_nodes * sizeof(int));
+    if (!result->node_mapping) {
+        free(result->csp);
+        free(result);
+        return NULL;
+    }
+
+    result->num_mappings = app_data->num_nodes;
+    for (int i = 0; i < app_data->num_nodes; i++) {
+        result->node_mapping[i] = app_data->nodes[i]->id;
+    }
+
+    return result;
+}
+
+/**
+ * @brief Free a rule translation result
+ */
+void free_translation_result(RuleTranslationResult* result) {
+    if (!result) return;
+
+    if (result->csp) {
+        // Free variables
+        for (int i = 0; i < result->csp->num_variables; i++) {
+            free(result->csp->variables[i].name);
+            free(result->csp->variables[i].domain);
+        }
+        free(result->csp->variables);
+
+        // Free constraints
+        for (int i = 0; i < result->csp->num_constraints; i++) {
+            free(result->csp->constraints[i].name);
+            free(result->csp->constraints[i].variables);
+            free(result->csp->constraints[i].parameters);
+        }
+        free(result->csp->constraints);
+
+        // Free adjacency matrix
+        if (result->csp->adjacency_matrix) {
+            for (int i = 0; i < result->csp->num_variables; i++) {
+                free(result->csp->adjacency_matrix[i]);
+            }
+            free(result->csp->adjacency_matrix);
+        }
+
+        free(result->csp);
+    }
+
+    free(result->node_mapping);
+    free(result->error_message);
+    free(result);
+}
+
+/**
+ * @brief Analyze dependencies between rules
+ */
+int analyze_rule_dependencies(RuleTranslationResult* result) {
+    if (!result || !result->csp) return -1;
+
+    // For now, create a simple adjacency matrix
+    // In a full implementation, this would analyze node connections
+
+    int n = result->csp->num_variables;
+    if (n == 0) return 0;
+
+    result->csp->adjacency_matrix = malloc(n * sizeof(int*));
+    if (!result->csp->adjacency_matrix) return -1;
+
+    for (int i = 0; i < n; i++) {
+        result->csp->adjacency_matrix[i] = calloc(n, sizeof(int));
+        if (!result->csp->adjacency_matrix[i]) {
+            // Free previously allocated
+            for (int j = 0; j < i; j++) {
+                free(result->csp->adjacency_matrix[j]);
+            }
+            free(result->csp->adjacency_matrix);
+            result->csp->adjacency_matrix = NULL;
+            return -1;
+        }
+    }
+
+    // For now, assume no dependencies (identity matrix)
+    // In a real implementation, this would analyze the node graph
+
+    return 0;
+}
+
+/**
+ * @brief Resolve conflicts between rules based on priority
+ */
+int resolve_rule_conflicts(RuleTranslationResult* result) {
+    if (!result || !result->csp) return -1;
+
+    // For now, sort constraints by priority
+    // In a full implementation, this would detect and resolve conflicts
+
+    for (int i = 0; i < result->csp->num_constraints - 1; i++) {
+        for (int j = i + 1; j < result->csp->num_constraints; j++) {
+            if (result->csp->constraints[i].priority < result->csp->constraints[j].priority) {
+                // Swap
+                CSPConstraint temp = result->csp->constraints[i];
+                result->csp->constraints[i] = result->csp->constraints[j];
+                result->csp->constraints[j] = temp;
+            }
+        }
+    }
+
+    return 0;
+}
+
+/**
  * @brief Evaluate a ConstraintNode
  */
 PreferenceLevel evaluate_constraint_node(Node* constraint_node) {

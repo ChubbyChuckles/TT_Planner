@@ -635,6 +635,41 @@ void test_preference_node_creation(void) {
     delete_node(pref_node);
 }
 
+void test_rule_translation(void) {
+    // Clear any existing data
+    clear_app_data();
+
+    // Create some test nodes
+    Node* team_node = create_team_node("Test Team", 0.0f, 0.0f,
+                                      TEAM_SELECT_ALL, NULL, 0, 0, 0);
+    CU_ASSERT_PTR_NOT_NULL(team_node);
+
+    Node* time_node = create_time_constraint_node("Test Time", 0.0f, 0.0f,
+                                                 NULL, 0, NULL, 0, NULL, 0,
+                                                 PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(time_node);
+
+    // Test translation
+    RuleTranslationResult* result = translate_rules_to_csp();
+    CU_ASSERT_PTR_NOT_NULL(result);
+    CU_ASSERT_PTR_NOT_NULL(result->csp);
+    CU_ASSERT_PTR_NOT_NULL(result->node_mapping);
+    CU_ASSERT_EQUAL(result->num_mappings, 2); // Should have 2 nodes
+
+    // Test dependency analysis
+    int dep_result = analyze_rule_dependencies(result);
+    CU_ASSERT_EQUAL(dep_result, 0);
+
+    // Test conflict resolution
+    int conflict_result = resolve_rule_conflicts(result);
+    CU_ASSERT_EQUAL(conflict_result, 0);
+
+    // Clean up
+    free_translation_result(result);
+    delete_node(team_node);
+    delete_node(time_node);
+}
+
 void test_preference_node_evaluation(void) {
     // Create a PreferenceNode
     Node* pref_node = create_preference_node("Test Preference", 0.0f, 0.0f,
@@ -842,6 +877,11 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_preference_node_evaluation", test_preference_node_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_rule_translation", test_rule_translation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }
