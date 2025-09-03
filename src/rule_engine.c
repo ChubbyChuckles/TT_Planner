@@ -246,3 +246,121 @@ int validate_node_connections(Node* node) {
 
     return 0;
 }
+
+/**
+ * @brief Create a TeamNode for selecting teams
+ */
+Node* create_team_node(const char* title, float x, float y,
+                      TeamSelectionType selection_type,
+                      int* team_ids, int num_team_ids,
+                      int division_id, int club_id) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_TEAM, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate TeamNodeData
+    TeamNodeData* data = malloc(sizeof(TeamNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->selection_type = selection_type;
+    data->division_id = division_id;
+    data->club_id = club_id;
+
+    // Copy team IDs if provided
+    if (selection_type == TEAM_SELECT_SPECIFIC && team_ids && num_team_ids > 0) {
+        data->team_ids = malloc(num_team_ids * sizeof(int));
+        if (!data->team_ids) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        memcpy(data->team_ids, team_ids, num_team_ids * sizeof(int));
+        data->num_team_ids = num_team_ids;
+    } else {
+        data->team_ids = NULL;
+        data->num_team_ids = 0;
+    }
+
+    node->data = data;
+    return node;
+}
+
+/**
+ * @brief Get teams selected by a TeamNode
+ */
+int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
+    if (!team_node || team_node->type != NODE_TYPE_TEAM || !selected_teams) {
+        return -1;
+    }
+
+    TeamNodeData* data = (TeamNodeData*)team_node->data;
+    if (!data) return -1;
+
+    AppData* app_data = get_app_data();
+    if (!app_data) return -1;
+
+    int count = 0;
+
+    switch (data->selection_type) {
+        case TEAM_SELECT_ALL:
+            // Select all teams
+            for (int i = 0; i < app_data->num_clubs && count < max_teams; i++) {
+                Club* club = app_data->clubs[i];
+                for (int j = 0; j < club->num_teams && count < max_teams; j++) {
+                    selected_teams[count++] = club->teams[j]->id;
+                }
+            }
+            break;
+
+        case TEAM_SELECT_SPECIFIC:
+            // Select specific teams
+            for (int i = 0; i < data->num_team_ids && count < max_teams; i++) {
+                // Verify team exists
+                int found = 0;
+                for (int j = 0; j < app_data->num_clubs && !found; j++) {
+                    Club* club = app_data->clubs[j];
+                    for (int k = 0; k < club->num_teams && !found; k++) {
+                        if (club->teams[k]->id == data->team_ids[i]) {
+                            selected_teams[count++] = data->team_ids[i];
+                            found = 1;
+                        }
+                    }
+                }
+            }
+            break;
+
+        case TEAM_SELECT_DIVISION:
+            // Select teams in division
+            for (int i = 0; i < app_data->num_divisions && count < max_teams; i++) {
+                Division* division = app_data->divisions[i];
+                if (division->id == data->division_id) {
+                    for (int j = 0; j < division->num_teams && count < max_teams; j++) {
+                        selected_teams[count++] = division->teams[j]->id;
+                    }
+                    break;
+                }
+            }
+            break;
+
+        case TEAM_SELECT_CLUB:
+            // Select teams in club
+            for (int i = 0; i < app_data->num_clubs && count < max_teams; i++) {
+                Club* club = app_data->clubs[i];
+                if (club->id == data->club_id) {
+                    for (int j = 0; j < club->num_teams && count < max_teams; j++) {
+                        selected_teams[count++] = club->teams[j]->id;
+                    }
+                    break;
+                }
+            }
+            break;
+
+        default:
+            return -1;
+    }
+
+    return count;
+}

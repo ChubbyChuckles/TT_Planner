@@ -52,4 +52,9 @@ int export_schedule(const char* filename, const char* format);
  */
 AppData* get_app_data(void);
 
+/**
+ * @brief Clear all loaded data (for testing)
+ */
+void clear_app_data(void);
+
 #endif /* DATA_INPUT_H */

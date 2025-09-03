@@ -77,4 +77,32 @@ Node* find_node_by_id(int node_id);
  */
 int validate_node_connections(Node* node);
 
+/**
+ * @brief Create a TeamNode for selecting teams
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param selection_type How teams are selected
+ * @param team_ids Array of team IDs (for SPECIFIC, can be NULL)
+ * @param num_team_ids Number of team IDs
+ * @param division_id Division ID (for DIVISION)
+ * @param club_id Club ID (for CLUB)
+ * @return Node* Created TeamNode, NULL on failure
+ */
+Node* create_team_node(const char* title, float x, float y,
+                      TeamSelectionType selection_type,
+                      int* team_ids, int num_team_ids,
+                      int division_id, int club_id);
+
+/**
+ * @brief Get teams selected by a TeamNode
+ *
+ * @param team_node The TeamNode
+ * @param selected_teams Output array for selected team IDs
+ * @param max_teams Maximum number of teams to return
+ * @return int Number of selected teams, -1 on error
+ */
+int get_selected_teams(Node* team_node, int* selected_teams, int max_teams);
+
 #endif /* RULE_ENGINE_H */

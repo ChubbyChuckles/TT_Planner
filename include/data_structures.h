@@ -58,6 +58,27 @@ typedef struct {
 } Connection;
 
 /**
+ * @brief Team selection criteria
+ */
+typedef enum {
+    TEAM_SELECT_ALL,        /**< Select all teams */
+    TEAM_SELECT_SPECIFIC,   /**< Select specific team by ID */
+    TEAM_SELECT_DIVISION,   /**< Select all teams in a division */
+    TEAM_SELECT_CLUB        /**< Select all teams in a club */
+} TeamSelectionType;
+
+/**
+ * @brief Data structure for TeamNode
+ */
+typedef struct {
+    TeamSelectionType selection_type; /**< How teams are selected */
+    int* team_ids;         /**< Array of specific team IDs (for SPECIFIC) */
+    int num_team_ids;      /**< Number of team IDs */
+    int division_id;       /**< Division ID (for DIVISION) */
+    int club_id;           /**< Club ID (for CLUB) */
+} TeamNodeData;
+
+/**
  * @brief Base node structure for rule definition system
  */
 typedef struct {
