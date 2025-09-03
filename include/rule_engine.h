@@ -256,4 +256,31 @@ PreferenceLevel evaluate_frequency_node(Node* freq_node, int team_id,
                                        time_t* match_dates, int num_matches,
                                        time_t proposed_date);
 
+/**
+ * @brief Create a ConstraintNode for generic constraint representation
+ *
+ * @param title Node title
+ * @param x X position
+ * @param y Y position
+ * @param constraint_type Type of constraint
+ * @param target_id Target ID this constraint applies to
+ * @param description Human-readable description
+ * @param parameters Type-specific parameters (can be NULL)
+ * @param priority Constraint priority
+ * @param level Preference level for this constraint
+ * @return Node* Created ConstraintNode, NULL on failure
+ */
+Node* create_constraint_node(const char* title, float x, float y,
+                            ConstraintNodeType constraint_type, int target_id,
+                            const char* description, void* parameters,
+                            int priority, PreferenceLevel level);
+
+/**
+ * @brief Evaluate a ConstraintNode
+ *
+ * @param constraint_node The ConstraintNode
+ * @return PreferenceLevel The satisfaction level, or -1 on error
+ */
+PreferenceLevel evaluate_constraint_node(Node* constraint_node);
+
 #endif /* RULE_ENGINE_H */

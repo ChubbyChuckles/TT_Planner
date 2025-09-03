@@ -589,6 +589,45 @@ void test_frequency_node_evaluation(void) {
     delete_node(min_days_node);
 }
 
+void test_constraint_node_creation(void) {
+    // Test creating ConstraintNode
+    Node* constraint_node = create_constraint_node("Generic Constraint", 0.0f, 0.0f,
+                                                  CONSTRAINT_TYPE_GENERIC, 1,
+                                                  "Test constraint description",
+                                                  NULL, 5, PREFERENCE_PREFERRED);
+    CU_ASSERT_PTR_NOT_NULL(constraint_node);
+    CU_ASSERT_EQUAL(constraint_node->type, NODE_TYPE_CONSTRAINT);
+    CU_ASSERT_STRING_EQUAL(constraint_node->title, "Generic Constraint");
+    CU_ASSERT_PTR_NOT_NULL(constraint_node->data);
+
+    ConstraintNodeData* data = (ConstraintNodeData*)constraint_node->data;
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_EQUAL(data->constraint_type, CONSTRAINT_TYPE_GENERIC);
+    CU_ASSERT_EQUAL(data->target_id, 1);
+    CU_ASSERT_STRING_EQUAL(data->description, "Test constraint description");
+    CU_ASSERT_EQUAL(data->priority, 5);
+    CU_ASSERT_EQUAL(data->level, PREFERENCE_PREFERRED);
+
+    // Clean up
+    delete_node(constraint_node);
+}
+
+void test_constraint_node_evaluation(void) {
+    // Create a ConstraintNode
+    Node* constraint_node = create_constraint_node("Test Constraint", 0.0f, 0.0f,
+                                                  CONSTRAINT_TYPE_TEAM, 1,
+                                                  "Team constraint",
+                                                  NULL, 3, PREFERENCE_REQUIRED);
+    CU_ASSERT_PTR_NOT_NULL(constraint_node);
+
+    // Test evaluation
+    PreferenceLevel result = evaluate_constraint_node(constraint_node);
+    CU_ASSERT_EQUAL(result, PREFERENCE_REQUIRED); // Should return the level
+
+    // Clean up
+    delete_node(constraint_node);
+}
+
 void test_time_constraint_evaluation(void) {
     // Create a TimeConstraintNode
     int preferred_days[] = {1, 3}; // Monday, Wednesday
@@ -744,6 +783,16 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_frequency_node_evaluation", test_frequency_node_evaluation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_constraint_node_creation", test_constraint_node_creation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_constraint_node_evaluation", test_constraint_node_evaluation))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

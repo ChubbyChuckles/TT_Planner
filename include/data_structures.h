@@ -181,6 +181,30 @@ typedef struct {
 } FrequencyNodeData;
 
 /**
+ * @brief Constraint node types
+ */
+typedef enum {
+    CONSTRAINT_TYPE_GENERIC,    /**< Generic constraint */
+    CONSTRAINT_TYPE_TEAM,       /**< Team-specific constraint */
+    CONSTRAINT_TYPE_VENUE,      /**< Venue-specific constraint */
+    CONSTRAINT_TYPE_TIME,       /**< Time-specific constraint */
+    CONSTRAINT_TYPE_DATE,       /**< Date-specific constraint */
+    CONSTRAINT_TYPE_FREQUENCY   /**< Frequency-specific constraint */
+} ConstraintNodeType;
+
+/**
+ * @brief Data structure for ConstraintNode
+ */
+typedef struct {
+    ConstraintNodeType constraint_type; /**< Type of constraint */
+    int target_id;                  /**< Target ID (team, venue, etc.) */
+    char* description;              /**< Human-readable description */
+    void* parameters;               /**< Type-specific parameters */
+    int priority;                   /**< Constraint priority */
+    PreferenceLevel level;          /**< Preference level for this constraint */
+} ConstraintNodeData;
+
+/**
  * @brief Base node structure for rule definition system
  */
 typedef struct {

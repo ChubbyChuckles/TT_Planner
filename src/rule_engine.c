@@ -118,6 +118,12 @@ void delete_node(Node* node) {
                 free(freq_data->preferred_distribution);
                 break;
             }
+            case NODE_TYPE_CONSTRAINT: {
+                ConstraintNodeData* constraint_data = (ConstraintNodeData*)node->data;
+                free(constraint_data->description);
+                free(constraint_data->parameters);
+                break;
+            }
             // Add other types as needed
             default:
                 break;
@@ -359,6 +365,23 @@ Node* create_conditional_node(const char* title, float x, float y,
 
     node->data = data;
     return node;
+}
+
+/**
+ * @brief Evaluate a ConstraintNode
+ */
+PreferenceLevel evaluate_constraint_node(Node* constraint_node) {
+    if (!constraint_node || constraint_node->type != NODE_TYPE_CONSTRAINT) {
+        return -1; // Error
+    }
+
+    ConstraintNodeData* data = (ConstraintNodeData*)constraint_node->data;
+    if (!data) return -1;
+
+    // For now, return the preference level as a placeholder
+    // In a real implementation, this would evaluate based on constraint_type
+    // and check against current schedule state
+    return data->level;
 }
 
 /**
@@ -683,6 +706,49 @@ int get_selected_teams(Node* team_node, int* selected_teams, int max_teams) {
     }
 
     return count;
+}
+
+/**
+ * @brief Create a ConstraintNode for generic constraint representation
+ */
+Node* create_constraint_node(const char* title, float x, float y,
+                            ConstraintNodeType constraint_type, int target_id,
+                            const char* description, void* parameters,
+                            int priority, PreferenceLevel level) {
+    // Create base node
+    Node* node = create_node(NODE_TYPE_CONSTRAINT, title, x, y);
+    if (!node) return NULL;
+
+    // Allocate ConstraintNodeData
+    ConstraintNodeData* data = malloc(sizeof(ConstraintNodeData));
+    if (!data) {
+        delete_node(node);
+        return NULL;
+    }
+
+    data->constraint_type = constraint_type;
+    data->target_id = target_id;
+    data->priority = priority;
+    data->level = level;
+
+    // Copy description
+    if (description) {
+        data->description = malloc(strlen(description) + 1);
+        if (!data->description) {
+            free(data);
+            delete_node(node);
+            return NULL;
+        }
+        strcpy(data->description, description);
+    } else {
+        data->description = NULL;
+    }
+
+    // Copy parameters (shallow copy for now)
+    data->parameters = parameters;
+
+    node->data = data;
+    return node;
 }
 
 /**

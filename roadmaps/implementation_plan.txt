@@ -130,7 +130,7 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 
 - [x] Design base `Node` structure with type, position, connections
 - [ ] Implement `TeamNode` for representing teams in rule graph
-- [ ] Implement `ConstraintNode` for various constraint types
+- [x] Implement `ConstraintNode` for various constraint types
 - [ ] Implement `ConditionNode` for if-then rules
 - [ ] Implement `PreferenceNode` for soft constraints
 #### [x] Node Types Implementation
