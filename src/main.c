@@ -2,7 +2,7 @@
 #include <stdlib.h>
 #include "data_input.h"
 #include "scheduler.h"
-#include "gui.h"
+// #include "gui.h"  // Temporarily commented out for core build
 #include "utils.h"
 
 /**

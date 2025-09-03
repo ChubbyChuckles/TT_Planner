@@ -96,14 +96,14 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
 
 ### Step 1: Data Input and Parsing
 
-#### [ ] Data Structure Design
-- [ ] Define `Club` structure with ID, name, teams array, preferences
-- [ ] Define `Team` structure with ID, name, division, club reference, constraints
-- [ ] Define `Division` structure with ID, name, teams array, rules
-- [ ] Define `Match` structure with date, time, home_team, away_team, venue
-- [ ] Define `Preference` enumeration (REQUIRED, PREFERRED, ACCEPTABLE, AVOID, FORBIDDEN)
-- [ ] Define `TimeSlot` structure with day_of_week, start_time, end_time
-- [ ] Define `Constraint` structure with type, parameters, priority
+#### [x] Data Structure Design
+- [x] Define `Club` structure with ID, name, teams array, preferences
+- [x] Define `Team` structure with ID, name, division, club reference, constraints
+- [x] Define `Division` structure with ID, name, teams array, rules
+- [x] Define `Match` structure with date, time, home_team, away_team, venue
+- [x] Define `Preference` enumeration (REQUIRED, PREFERRED, ACCEPTABLE, AVOID, FORBIDDEN)
+- [x] Define `TimeSlot` structure with day_of_week, start_time, end_time
+- [x] Define `Constraint` structure with type, parameters, priority
 
 #### [ ] File Format Support
 - [ ] Implement CSV parser for club/team data

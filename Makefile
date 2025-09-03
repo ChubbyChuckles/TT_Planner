@@ -27,6 +27,11 @@ TEST_TARGET = $(BUILD_DIR)/test_runner
 # Default target
 all: directories $(TARGET)
 
+# Core target without GUI dependencies
+core: CFLAGS = -Wall -Wextra -Werror -std=c11 -Iinclude
+core: LDFLAGS = -lm
+core: directories $(TARGET)
+
 # Create necessary directories
 directories:
 	mkdir -p $(BUILD_DIR)
@@ -44,10 +49,10 @@ test: directories $(TEST_TARGET)
 	./$(TEST_TARGET)
 
 $(TEST_TARGET): $(TEST_OBJS) $(filter-out $(BUILD_DIR)/main.o, $(OBJS))
-	$(CC) $^ -o $@ $(LDFLAGS) -lcunit
+	$(CC) $^ -o $@ -lm -lcunit
 
 $(BUILD_DIR)/%.o: $(TEST_DIR)/%.c $(DEPS)
-	$(CC) $(CFLAGS) -c $< -o $@
+	$(CC) -Wall -Wextra -Werror -std=c11 -Iinclude -c $< -o $@
 
 # Clean build artifacts
 clean:

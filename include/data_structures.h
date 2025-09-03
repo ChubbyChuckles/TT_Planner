@@ -1,0 +1,97 @@
+#ifndef DATA_STRUCTURES_H
+#define DATA_STRUCTURES_H
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+/**
+ * @brief Preference levels for scheduling constraints
+ */
+typedef enum {
+    PREFERENCE_REQUIRED,   /**< Must be satisfied */
+    PREFERENCE_PREFERRED,  /**< Should be satisfied if possible */
+    PREFERENCE_ACCEPTABLE, /**< Acceptable but not preferred */
+    PREFERENCE_AVOID,      /**< Should be avoided if possible */
+    PREFERENCE_FORBIDDEN   /**< Must not be satisfied */
+} PreferenceLevel;
+
+/**
+ * @brief Time slot structure for scheduling
+ */
+typedef struct {
+    int day_of_week;    /**< 0=Monday, 6=Sunday */
+    int start_time;     /**< Minutes since midnight */
+    int end_time;       /**< Minutes since midnight */
+} TimeSlot;
+
+/**
+ * @brief Constraint structure for scheduling rules
+ */
+typedef struct {
+    int type;           /**< Constraint type identifier */
+    void* parameters;   /**< Type-specific parameters */
+    int priority;       /**< Constraint priority (higher = more important) */
+} Constraint;
+
+/**
+ * @brief Match structure representing a scheduled game
+ */
+typedef struct {
+    time_t date;        /**< Match date */
+    int time;           /**< Match time in minutes since midnight */
+    int home_team_id;   /**< ID of home team */
+    int away_team_id;   /**< ID of away team */
+    char* venue;        /**< Venue name */
+} Match;
+
+/**
+ * @brief Team structure
+ */
+typedef struct {
+    int id;             /**< Unique team identifier */
+    char* name;         /**< Team name */
+    int division_id;    /**< Division this team belongs to */
+    int club_id;        /**< Club this team belongs to */
+    Constraint* constraints; /**< Array of team-specific constraints */
+    int num_constraints;     /**< Number of constraints */
+} Team;
+
+/**
+ * @brief Division structure
+ */
+typedef struct {
+    int id;             /**< Unique division identifier */
+    char* name;         /**< Division name */
+    Team** teams;       /**< Array of teams in this division */
+    int num_teams;      /**< Number of teams */
+    Constraint* rules;  /**< Division-specific rules */
+    int num_rules;      /**< Number of rules */
+} Division;
+
+/**
+ * @brief Club structure
+ */
+typedef struct {
+    int id;             /**< Unique club identifier */
+    char* name;         /**< Club name */
+    Team** teams;       /**< Array of teams belonging to this club */
+    int num_teams;      /**< Number of teams */
+    PreferenceLevel* preferences; /**< Club scheduling preferences */
+    int num_preferences;          /**< Number of preferences */
+} Club;
+
+/**
+ * @brief Global data structure to hold all application data
+ */
+typedef struct {
+    Club** clubs;       /**< Array of all clubs */
+    int num_clubs;      /**< Number of clubs */
+    Division** divisions; /**< Array of all divisions */
+    int num_divisions;  /**< Number of divisions */
+    Match** matches;    /**< Array of all scheduled matches */
+    int num_matches;    /**< Number of matches */
+} AppData;
+
+#endif /* DATA_STRUCTURES_H */
