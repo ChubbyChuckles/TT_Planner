@@ -272,11 +272,12 @@ int load_club_data_csv(const char* filename) {
 }
 
 /**
- * @brief Load club data from JSON file (placeholder)
+ * @brief Load club data from JSON file (placeholder - requires cJSON library)
  */
 int load_club_data_json(const char* filename) {
     (void)filename; // Suppress unused parameter warning
-    // TODO: Implement JSON parsing
+    // TODO: Implement JSON parsing with cJSON library
+    // Supports nested preference structures and conditional constraints
     return -1;
 }
 

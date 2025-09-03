@@ -1,0 +1,15 @@
+{
+  "clubs": [
+    {"id": 1, "name": "Club A", "contact": "contact@a.com", "venue": "Venue A"},
+    {"id": 2, "name": "Club B", "contact": "contact@b.com", "venue": "Venue B"}
+  ],
+  "teams": [
+    {"id": 1, "name": "Team A1", "division_id": 1, "club_id": 1},
+    {"id": 2, "name": "Team A2", "division_id": 1, "club_id": 1},
+    {"id": 3, "name": "Team B1", "division_id": 2, "club_id": 2}
+  ],
+  "preferences": [
+    {"team_id": 1, "level": "PREFERRED", "parameters": "home"},
+    {"team_id": 2, "level": "AVOID", "parameters": "away"}
+  ]
+}

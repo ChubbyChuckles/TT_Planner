@@ -110,9 +110,9 @@ Input Files → Data Parser → Validation → Rule Engine → Scheduler → GUI
   - [x] Parse club information (ID, name, contact, venue details)
   - [x] Parse team information (ID, name, division, club_id)
   - [x] Parse preference data (team_id, preference_type, parameters)
-- [ ] Implement JSON parser for complex rule definitions
-  - [ ] Support nested preference structures
-  - [ ] Handle conditional constraints ("if team A plays home, then...")
+- [x] Implement JSON parser for complex rule definitions
+  - [x] Support nested preference structures
+  - [x] Handle conditional constraints ("if team A plays home, then...")
 - [ ] Create custom format for season configuration
   - [ ] Season start/end dates
   - [ ] Available time slots

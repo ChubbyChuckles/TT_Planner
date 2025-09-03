@@ -79,6 +79,7 @@ void test_data_validation(void) {
     CU_ASSERT_EQUAL(result, 0); // Should pass for valid data
 }
 
+
 /* Main test runner */
 int main(int argc, char* argv[]) {
     (void)argc;  // Suppress unused parameter warning
