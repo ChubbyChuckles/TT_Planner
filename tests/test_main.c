@@ -79,6 +79,32 @@ void test_data_validation(void) {
     CU_ASSERT_EQUAL(result, 0); // Should pass for valid data
 }
 
+void test_season_config_loading(void) {
+    // Test loading season configuration
+    int result = load_season_config("tests/test_season.txt");
+    CU_ASSERT_EQUAL(result, 0);
+
+    // Check if season was loaded
+    AppData* data = get_app_data();
+    CU_ASSERT_PTR_NOT_NULL(data);
+    CU_ASSERT_PTR_NOT_NULL(data->season);
+
+    // Check season dates (basic check, dates are parsed)
+    CU_ASSERT(data->season->start_date > 0);
+    CU_ASSERT(data->season->end_date > data->season->start_date);
+
+    // Check available slots
+    CU_ASSERT_EQUAL(data->season->num_slots, 2);
+    CU_ASSERT_PTR_NOT_NULL(data->season->available_slots);
+    CU_ASSERT_EQUAL(data->season->available_slots[0].day_of_week, 1);
+    CU_ASSERT_EQUAL(data->season->available_slots[0].start_time, 540);
+    CU_ASSERT_EQUAL(data->season->available_slots[0].end_time, 1020);
+
+    // Check blackout dates
+    CU_ASSERT_EQUAL(data->season->num_blackout_dates, 2);
+    CU_ASSERT_PTR_NOT_NULL(data->season->blackout_dates);
+}
+
 
 /* Main test runner */
 int main(int argc, char* argv[]) {
@@ -120,6 +146,11 @@ int main(int argc, char* argv[]) {
     }
 
     if ((NULL == CU_add_test(pSuite, "test_data_validation", test_data_validation))) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+
+    if ((NULL == CU_add_test(pSuite, "test_season_config_loading", test_season_config_loading))) {
         CU_cleanup_registry();
         return CU_get_error();
     }

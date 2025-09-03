@@ -22,6 +22,14 @@ int load_club_data_csv(const char* filename);
 int load_club_data_json(const char* filename);
 
 /**
+ * @brief Load season configuration from text file
+ *
+ * @param filename Path to config file
+ * @return int 0 on success, -1 on failure
+ */
+int load_season_config(const char* filename);
+
+/**
  * @brief Validate loaded data for consistency
  *
  * @return int 0 if valid, -1 if invalid

@@ -2,6 +2,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
 #include "../include/data_input.h"
 #include "../include/data_structures.h"
 
@@ -23,6 +24,29 @@ static char* trim(char* str) {
     *(end + 1) = '\0';
 
     return str;
+}
+
+/**
+ * @brief Parse date string in YYYY-MM-DD format to time_t
+ */
+static time_t parse_date(const char* date_str) {
+    if (!date_str) return (time_t)-1;
+
+    int year, month, day;
+    if (sscanf(date_str, "%d-%d-%d", &year, &month, &day) != 3) {
+        return (time_t)-1;
+    }
+
+    struct tm tm = {0};
+    tm.tm_year = year - 1900;
+    tm.tm_mon = month - 1;
+    tm.tm_mday = day;
+    tm.tm_hour = 0;
+    tm.tm_min = 0;
+    tm.tm_sec = 0;
+    tm.tm_isdst = -1; // Let system determine DST
+
+    return mktime(&tm);
 }
 
 /**
@@ -279,6 +303,90 @@ int load_club_data_json(const char* filename) {
     // TODO: Implement JSON parsing with cJSON library
     // Supports nested preference structures and conditional constraints
     return -1;
+}
+
+/**
+ * @brief Load season configuration from text file
+ * Format:
+ * start_date=YYYY-MM-DD
+ * end_date=YYYY-MM-DD
+ * slot=day_of_week,start_time,end_time
+ * blackout=YYYY-MM-DD
+ */
+int load_season_config(const char* filename) {
+    if (!filename) return -1;
+
+    FILE* file = fopen(filename, "r");
+    if (!file) return -1;
+
+    // Allocate season
+    Season* season = malloc(sizeof(Season));
+    if (!season) {
+        fclose(file);
+        return -1;
+    }
+
+    season->start_date = 0;
+    season->end_date = 0;
+    season->num_slots = 0;
+    season->available_slots = NULL;
+    season->num_blackout_dates = 0;
+    season->blackout_dates = NULL;
+
+    char line[256];
+    while (fgets(line, sizeof(line), file)) {
+        // Remove newline
+        line[strcspn(line, "\n")] = 0;
+
+        if (strncmp(line, "start_date=", 11) == 0) {
+            season->start_date = parse_date(line + 11);
+        } else if (strncmp(line, "end_date=", 9) == 0) {
+            season->end_date = parse_date(line + 9);
+        } else if (strncmp(line, "slot=", 5) == 0) {
+            // Parse slot=day,start,end
+            int day, start, end;
+            if (sscanf(line + 5, "%d,%d,%d", &day, &start, &end) == 3) {
+                season->available_slots = realloc(season->available_slots, (season->num_slots + 1) * sizeof(TimeSlot));
+                if (!season->available_slots) {
+                    free(season);
+                    fclose(file);
+                    return -1;
+                }
+                season->available_slots[season->num_slots].day_of_week = day;
+                season->available_slots[season->num_slots].start_time = start;
+                season->available_slots[season->num_slots].end_time = end;
+                season->num_slots++;
+            }
+        } else if (strncmp(line, "blackout=", 9) == 0) {
+            // Parse blackout date
+            time_t date = parse_date(line + 9);
+            if (date != (time_t)-1) {
+                season->blackout_dates = realloc(season->blackout_dates, (season->num_blackout_dates + 1) * sizeof(time_t));
+                if (!season->blackout_dates) {
+                    free(season->available_slots);
+                    free(season);
+                    fclose(file);
+                    return -1;
+                }
+                season->blackout_dates[season->num_blackout_dates] = date;
+                season->num_blackout_dates++;
+            }
+        }
+    }
+
+    fclose(file);
+
+    // Validate required fields
+    if (season->start_date == 0 || season->end_date == 0) {
+        free(season->available_slots);
+        free(season->blackout_dates);
+        free(season);
+        return -1;
+    }
+
+    // Set in app_data
+    app_data.season = season;
+    return 0;
 }
 
 /**

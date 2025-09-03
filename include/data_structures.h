@@ -27,6 +27,18 @@ typedef struct {
 } TimeSlot;
 
 /**
+ * @brief Season configuration structure
+ */
+typedef struct {
+    time_t start_date;              /**< Season start date */
+    time_t end_date;                /**< Season end date */
+    TimeSlot* available_slots;      /**< Array of available time slots */
+    int num_slots;                  /**< Number of available time slots */
+    time_t* blackout_dates;         /**< Array of blackout dates */
+    int num_blackout_dates;         /**< Number of blackout dates */
+} Season;
+
+/**
  * @brief Constraint structure for scheduling rules
  */
 typedef struct {
@@ -105,6 +117,7 @@ typedef struct {
     int num_matches;    /**< Number of matches */
     Preference** preferences; /**< Array of all preferences */
     int num_preferences;      /**< Number of preferences */
+    Season* season;     /**< Season configuration */
 } AppData;
 
 #endif /* DATA_STRUCTURES_H */
